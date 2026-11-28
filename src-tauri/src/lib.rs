@@ -44,8 +44,11 @@ pub fn run() {
             app.manage(state::runtime::StateHandle::spawn(app.handle()));
 
             let (modifiers, code) = TOGGLE_SHORTCUT;
-            app.global_shortcut()
-                .register(Shortcut::new(Some(modifiers), code))?;
+            // 快捷键注册失败不能让整个外壳起不来：另一个实例占着组合键、
+            // 或被其他软件抢注都是常见情况，此时悬停与点击仍然可用。
+            if let Err(err) = app.global_shortcut().register(Shortcut::new(Some(modifiers), code)) {
+                eprintln!("全局快捷键注册失败，将以无快捷键模式运行：{err}");
+            }
 
             Ok(())
         })
