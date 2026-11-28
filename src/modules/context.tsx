@@ -1,6 +1,12 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 
+import {
+  getMediaState,
+  sendMediaControl,
+  subscribeMedia,
+  type MediaState,
+} from "../lib/mediaStore";
 import type { Capability, ModuleDefinition } from "./types";
 
 /**
@@ -69,4 +75,55 @@ export function useAtollModule(): ModuleApi {
     throw new Error("useAtollModule 只能在模块组件内调用");
   }
   return api;
+}
+
+/** 模块能看到的媒体数据与控制入口。 */
+export type MediaAccess = {
+  state: MediaState;
+  playPause(): void;
+  next(): void;
+  previous(): void;
+};
+
+/** 没有 media.read 权限时返回的固定空状态，避免每次渲染新建对象。 */
+const NO_MEDIA: MediaState = {
+  snapshot: null,
+  cover: null,
+  receivedAt: 0,
+  ready: true,
+};
+const noopSubscribe = () => () => {};
+const noMediaState = () => NO_MEDIA;
+
+/**
+ * 媒体快照 + 播放控制（PRD §5.3）。
+ *
+ * 模块拿到的是宿主转发的数据，不是 Tauri 事件的原始载荷：权限判断、
+ * 订阅生命周期、事件去重都在宿主侧完成。未声明 `media.read` 的模块
+ * 拿到的是空状态，也不会触发订阅——订阅本身就会去问系统有没有媒体会话。
+ */
+export function useAtollMedia(): MediaAccess {
+  const api = useAtollModule();
+  const canRead = api.can("media.read");
+  const canControl = api.can("media.control");
+
+  const state = useSyncExternalStore(
+    canRead ? subscribeMedia : noopSubscribe,
+    canRead ? getMediaState : noMediaState,
+  );
+
+  const guard = (action: "toggle" | "next" | "previous") => {
+    if (!canControl) {
+      console.warn(`模块 ${api.id} 未声明 media.control，忽略 ${action} 请求`);
+      return;
+    }
+    sendMediaControl(action);
+  };
+
+  return {
+    state,
+    playPause: () => guard("toggle"),
+    next: () => guard("next"),
+    previous: () => guard("previous"),
+  };
 }
