@@ -8,6 +8,8 @@ pub mod geometry;
 mod win32;
 mod window;
 
+pub use window::place_compact;
+
 use tauri::WebviewWindow;
 
 /// 主窗口启动时的完整形态：先摆位置，再叠 Win32 扩展样式。
@@ -15,7 +17,7 @@ use tauri::WebviewWindow;
 /// 顺序不能反：`WS_EX_TOOLWINDOW` 会让窗口从 Alt-Tab 列表消失，而窗口还没定位时
 /// 用户看到的就是「一个从默认位置闪过再跳走」的空窗。
 pub fn setup_overlay(window: &WebviewWindow) -> tauri::Result<()> {
-    window::place_compact(window)?;
+    place_compact(window)?;
     win32::apply_overlay_styles(window)?;
     Ok(())
 }

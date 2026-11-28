@@ -25,10 +25,24 @@ pub const MAX_CONTENT_WIDTH: f64 = 320.0;
 /// 留 6px 只会让胶囊整体下移 6px，与参考图「胶囊被屏幕边缘裁切」的形态不符。
 pub const SHADOW_OVERFLOW: f64 = 6.0;
 
+/// 展开面板宽度（PRD §7.5）。
+pub const PANEL_WIDTH: f64 = 380.0;
+
+/// 面板顶部 tab 栏高度（PRD §7.5.1）。
+pub const TAB_BAR_HEIGHT: f64 = 36.0;
+
 /// 紧凑态窗口尺寸 = 胶囊几何 + 左右溢出 + 底部溢出。
 pub fn compact_window_size(content_width: f64) -> (f64, f64) {
     let width = content_width.clamp(MIN_CONTENT_WIDTH, MAX_CONTENT_WIDTH);
     (width + SHADOW_OVERFLOW * 2.0, CAPSULE_HEIGHT + SHADOW_OVERFLOW)
+}
+
+/// 展开态窗口尺寸 = 面板宽 × (tab 栏 + 模块声明高度) + 左右与底部溢出（PRD §3.3）。
+pub fn panel_window_size(expanded_height: f64) -> (f64, f64) {
+    (
+        PANEL_WIDTH + SHADOW_OVERFLOW * 2.0,
+        TAB_BAR_HEIGHT + expanded_height + SHADOW_OVERFLOW,
+    )
 }
 
 /// 水平居中：`x = (屏幕宽 - 窗口宽) / 2`（PRD §3.1）。
@@ -73,5 +87,18 @@ mod tests {
     fn 奇数差值四舍五入到整数像素() {
         // (1921 - 212) / 2 = 854.5，不取整会让胶囊比屏幕中心偏半个像素而发虚
         assert_eq!(top_centered_x(1921.0, 212.0), 855.0);
+    }
+
+    #[test]
+    fn 展开态高度等于tab栏加模块高度加底部溢出() {
+        let (width, height) = panel_window_size(148.0);
+
+        assert_eq!(width, 380.0 + 12.0);
+        assert_eq!(height, 36.0 + 148.0 + 6.0);
+    }
+
+    #[test]
+    fn 展开态宽度与模块高度无关() {
+        assert_eq!(panel_window_size(0.0).0, panel_window_size(500.0).0);
     }
 }
