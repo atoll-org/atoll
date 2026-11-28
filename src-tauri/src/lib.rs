@@ -1,6 +1,7 @@
 use tauri::Manager;
 
 mod commands;
+pub mod geom;
 mod platform;
 
 use platform::focus::FocusLease;
