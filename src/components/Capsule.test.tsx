@@ -8,6 +8,11 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.invoke }));
 
+// 媒体摘要会订阅媒体事件通道；jsdom 里没有 Tauri 运行时，给一个静默的监听
+vi.mock("@tauri-apps/api/event", () => ({
+  listen: () => Promise.resolve(() => {}),
+}));
+
 import { Capsule } from "./Capsule";
 import { mediaModule } from "../modules/media";
 import type { ModuleDefinition } from "../modules/types";

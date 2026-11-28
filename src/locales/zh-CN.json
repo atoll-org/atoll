@@ -3,7 +3,15 @@
     "media": "媒体",
     "settings": "设置"
   },
-  "panel": {
-    "emptyMedia": "无正在播放的媒体"
+  "media": {
+    "empty": "无正在播放的媒体",
+    "unknownArtist": "未知歌手",
+    "degradedTitle": "网易云音乐",
+    "degradedSubtitle": "正在运行",
+    "degradedNoTrack": "无法获取曲目信息",
+    "play": "播放",
+    "pause": "暂停",
+    "next": "下一首",
+    "previous": "上一首"
   }
 }

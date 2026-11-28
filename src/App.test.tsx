@@ -3,12 +3,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   handler: undefined as ((event: { payload: string }) => void) | undefined,
-  invoke: vi.fn(() => Promise.resolve()),
+  invoke: vi.fn((_command: string, _args?: unknown) => Promise.resolve()),
 }));
 
+// 只接管窗口状态通道：媒体通道的监听由各自的 store 处理，混在一起会互相覆盖
 vi.mock("@tauri-apps/api/event", () => ({
-  listen: (_name: string, handler: (event: { payload: string }) => void) => {
-    mocks.handler = handler;
+  listen: (name: string, handler: (event: { payload: string }) => void) => {
+    if (name === "atoll://state") {
+      mocks.handler = handler;
+    }
     return Promise.resolve(() => {});
   },
 }));
@@ -50,7 +53,7 @@ describe("App", () => {
   it("展开阶段不通知窗口缩回", async () => {
     await mountAndExpand();
 
-    expect(mocks.invoke).not.toHaveBeenCalled();
+    expect(mocks.invoke).not.toHaveBeenCalledWith("commit_collapse");
   });
 
   it("收起动画播完才通知窗口缩回胶囊", async () => {
@@ -63,7 +66,7 @@ describe("App", () => {
     await waitFor(() => expect(panel.className).toContain("closing"), {
       timeout: 2000,
     });
-    expect(mocks.invoke).not.toHaveBeenCalled();
+    expect(mocks.invoke).not.toHaveBeenCalledWith("commit_collapse");
 
     await waitFor(
       () => expect(mocks.invoke).toHaveBeenCalledWith("commit_collapse"),

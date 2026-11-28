@@ -39,6 +39,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+  /* 摘要过长时兜底裁切：正常情况由 .capsule__title 的 max-width 挡住 */
+  overflow: hidden;
 
   color: var(--text-primary);
   font-family: var(--font-ui);
@@ -237,4 +239,173 @@ body {
 
 .panel__empty svg {
   color: var(--text-tertiary);
+}
+
+/* ---------- 紧凑态摘要 ---------- */
+
+/*
+ * 歌名与歌手分开设上限（PRD §7.4：超长时截断歌名、保留歌手）。
+ * 两个 max-width 相加不会超过 320 上限，胶囊窗口才不会被内容顶破。
+ */
+.capsule__summary {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.capsule__title {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-primary);
+}
+
+.capsule__separator {
+  flex: none;
+  color: var(--text-tertiary);
+}
+
+.capsule__artist {
+  max-width: 80px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-secondary);
+}
+
+/* ---------- 媒体面板 ---------- */
+
+.media {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.media__track {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 48px;
+}
+
+.media__cover {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  background: var(--bg-raised);
+  object-fit: cover;
+}
+
+.media__cover--placeholder {
+  display: grid;
+  place-items: center;
+  color: var(--text-tertiary);
+}
+
+.media__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.media__title {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.media__artist {
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 14px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.media__progress {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 20px;
+}
+
+.media__bar {
+  height: 2px;
+  border-radius: 1px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+/* 只读进度：不做 hover 反馈，也不挂指针事件（PRD §7.5.3） */
+.media__fill {
+  height: 100%;
+  border-radius: 1px;
+  background: var(--accent-media);
+}
+
+.media__times {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 14px;
+  /* 秒数跳动时不推动左右两端 */
+  font-variant-numeric: tabular-nums;
+}
+
+.media__note {
+  color: var(--text-tertiary);
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.media__controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  height: 32px;
+}
+
+.media__control {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition:
+    background-color 150ms ease-in-out,
+    color 150ms ease-in-out;
+}
+
+.media__control:hover:not(:disabled) {
+  background: var(--bg-raised);
+}
+
+.media__control:disabled {
+  color: var(--text-tertiary);
+  cursor: default;
+}
+
+/* 降级态状态未知：主按钮改用表面色，避免看起来很确定（PRD §7.5.3） */
+.media__control--unknown {
+  background: var(--bg-raised);
+  color: var(--text-secondary);
 }

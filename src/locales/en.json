@@ -3,7 +3,15 @@
     "media": "Media",
     "settings": "Settings"
   },
-  "panel": {
-    "emptyMedia": "No media playing"
+  "media": {
+    "empty": "No media playing",
+    "unknownArtist": "Unknown artist",
+    "degradedTitle": "NetEase Cloud Music",
+    "degradedSubtitle": "Running",
+    "degradedNoTrack": "Track info unavailable",
+    "play": "Play",
+    "pause": "Pause",
+    "next": "Next track",
+    "previous": "Previous track"
   }
 }

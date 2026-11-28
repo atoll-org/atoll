@@ -1,6 +1,14 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+// 媒体模块会订阅媒体事件与读取首帧快照；jsdom 里没有 Tauri 运行时
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: () => Promise.resolve(null),
+}));
+vi.mock("@tauri-apps/api/event", () => ({
+  listen: () => Promise.resolve(() => {}),
+}));
+
 import "../locales/i18n";
 import {
   ANIMATION_FALLBACK_MARGIN_MS,

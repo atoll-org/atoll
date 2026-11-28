@@ -43,3 +43,86 @@ export function SettingsIcon({ className, size = 16 }: IconProps) {
     </svg>
   );
 }
+
+/** 播放：实心三角形，右侧留 1px 视觉补偿（三角几何重心偏左）。 */
+export function PlayIcon({ className, size = 16 }: IconProps) {
+  return (
+    <svg
+      className={className}
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <path d="M5.2 3.3a.6.6 0 0 1 .9-.5l6.2 4.2a.6.6 0 0 1 0 1l-6.2 4.2a.6.6 0 0 1-.9-.5z" />
+    </svg>
+  );
+}
+
+/** 暂停：与 MediaIcon 同形，但用在控制区，尺寸不同。 */
+export function PauseIcon({ className, size = 16 }: IconProps) {
+  return (
+    <svg
+      className={className}
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <rect x="4" y="3" width="2.8" height="10" rx="1.4" />
+      <rect x="9.2" y="3" width="2.8" height="10" rx="1.4" />
+    </svg>
+  );
+}
+
+/** 上一首：竖线 + 左向三角。 */
+export function PreviousIcon({ className, size = 16 }: IconProps) {
+  return (
+    <svg
+      className={className}
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <rect x="3" y="3.5" width="1.6" height="9" rx="0.8" />
+      <path d="M12.6 3.6v8.8a.5.5 0 0 1-.78.42L5.9 8.42a.5.5 0 0 1 0-.84l5.92-4.4a.5.5 0 0 1 .78.42z" />
+    </svg>
+  );
+}
+
+/** 下一首：右向三角 + 竖线。 */
+export function NextIcon({ className, size = 16 }: IconProps) {
+  return (
+    <svg
+      className={className}
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <path d="M3.4 3.6v8.8a.5.5 0 0 0 .78.42l5.92-4.4a.5.5 0 0 0 0-.84L4.18 3.18a.5.5 0 0 0-.78.42z" />
+      <rect x="11.4" y="3.5" width="1.6" height="9" rx="0.8" />
+    </svg>
+  );
+}
+
+/** 音符：无封面时的占位（PRD §7.5.3）。 */
+export function NoteIcon({ className, size = 20 }: IconProps) {
+  return (
+    <svg
+      className={className}
+      width={size}
+      height={size}
+      viewBox="0 0 20 20"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <path d="M15.4 2.3a.7.7 0 0 0-.86-.68l-6.6 1.5a.7.7 0 0 0-.54.68v8.06a2.9 2.9 0 1 0 1.4 2.5V6.1l5.2-1.18v5.05a2.9 2.9 0 1 0 1.4 2.5z" />
+    </svg>
+  );
+}
