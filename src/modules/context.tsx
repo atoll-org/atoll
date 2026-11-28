@@ -2,6 +2,13 @@ import { createContext, useContext, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 
 import {
+  clearClipboard,
+  copyClipItem,
+  getClipboardState,
+  subscribeClipboard,
+  type ClipboardState,
+} from "../lib/clipboardStore";
+import {
   getMediaState,
   sendMediaControl,
   subscribeMedia,
@@ -125,5 +132,56 @@ export function useAtollMedia(): MediaAccess {
     playPause: () => guard("toggle"),
     next: () => guard("next"),
     previous: () => guard("previous"),
+  };
+}
+
+/** 模块能看到的剪贴板历史与操作入口。 */
+export type ClipboardAccess = {
+  state: ClipboardState;
+  /** 复制回剪贴板，返回是否成功（成功才该给一次性反馈）。 */
+  copy(id: number): Promise<boolean>;
+  clear(): void;
+};
+
+/** 没有 clipboard.read 权限时返回的固定空状态。 */
+const NO_CLIPBOARD: ClipboardState = { items: [], ready: true };
+const noClipboardState = () => NO_CLIPBOARD;
+
+/**
+ * 剪贴板历史（PRD §5.3）。
+ *
+ * 读与写分开授权：只声明 `clipboard.read` 的模块能看到列表，但复制请求会被拒绝。
+ * 历史本身是敏感数据，这一层不能靠模块自觉。
+ */
+export function useAtollClipboard(): ClipboardAccess {
+  const api = useAtollModule();
+  const canRead = api.can("clipboard.read");
+  const canWrite = api.can("clipboard.write");
+
+  const state = useSyncExternalStore(
+    canRead ? subscribeClipboard : noopSubscribe,
+    canRead ? getClipboardState : noClipboardState,
+  );
+
+  const deny = (action: string) => {
+    console.warn(`模块 ${api.id} 未声明 clipboard.write，忽略 ${action} 请求`);
+  };
+
+  return {
+    state,
+    copy: async (id) => {
+      if (!canWrite) {
+        deny("复制");
+        return false;
+      }
+      return copyClipItem(id);
+    },
+    clear: () => {
+      if (!canWrite) {
+        deny("清空");
+        return;
+      }
+      void clearClipboard();
+    },
   };
 }
