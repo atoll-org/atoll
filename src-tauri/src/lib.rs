@@ -10,7 +10,7 @@ pub fn run() {
             let window = app
                 .get_webview_window("main")
                 .expect("tauri.conf.json 必须定义 label 为 main 的主窗口");
-            platform::place_compact(&window)?;
+            platform::setup_overlay(&window)?;
             Ok(())
         })
         .run(tauri::generate_context!())
