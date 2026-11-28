@@ -1,0 +1,72 @@
+import { createContext, useContext } from "react";
+import type { ReactNode } from "react";
+
+import type { Capability, ModuleDefinition } from "./types";
+
+/**
+ * 模块能看到的宿主接口。
+ *
+ * 模块**不得**直接 import `@tauri-apps/api` 里的 invoke / listen：所有系统能力
+ * 都从这里走，宿主统一代理（PRD §5.3）。这条约束由 `modules/contract.test.ts`
+ * 扫源码兜底，光靠自觉迟早会被绕过。
+ */
+export type ModuleApi = {
+  readonly id: string;
+  readonly capabilities: readonly Capability[];
+  /** 该模块是否被授予某项能力。 */
+  can(capability: Capability): boolean;
+  /**
+   * 请求宿主调整面板内容高度。
+   *
+   * 超出模块声明的 `expandedHeight` 会被钳住——模块不能借 resize 把面板撑到
+   * 别的模块的高度，否则 tab 切换时窗口会跳。
+   */
+  resize(height: number): void;
+};
+
+type ResizeHook = (height: number) => void;
+
+export function createModuleApi(
+  module: ModuleDefinition,
+  onResize: ResizeHook,
+): ModuleApi {
+  const granted = new Set(module.capabilities);
+
+  return {
+    id: module.id,
+    capabilities: module.capabilities,
+    can: (capability) => granted.has(capability),
+    resize: (height) => {
+      if (!granted.has("window.resize")) {
+        // 静默失败会让人以为是布局 bug，这里留一条线索
+        console.warn(`模块 ${module.id} 未声明 window.resize，忽略高度请求`);
+        return;
+      }
+      const clamped = Math.min(Math.max(height, 0), module.expandedHeight);
+      onResize(clamped);
+    },
+  };
+}
+
+const ModuleContext = createContext<ModuleApi | null>(null);
+
+export function ModuleProvider({
+  value,
+  children,
+}: {
+  value: ModuleApi;
+  children: ReactNode;
+}) {
+  return (
+    <ModuleContext.Provider value={value}>{children}</ModuleContext.Provider>
+  );
+}
+
+/** 在模块组件内取宿主接口。 */
+export function useAtollModule(): ModuleApi {
+  const api = useContext(ModuleContext);
+  if (!api) {
+    throw new Error("useAtollModule 只能在模块组件内调用");
+  }
+  return api;
+}
