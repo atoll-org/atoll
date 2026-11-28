@@ -3,6 +3,7 @@ use tauri::Manager;
 mod commands;
 pub mod geom;
 mod platform;
+pub mod state;
 
 use platform::focus::FocusLease;
 
