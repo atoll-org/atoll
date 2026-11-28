@@ -1,6 +1,7 @@
 use tauri::Manager;
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
+pub mod clipboard;
 mod commands;
 pub mod geom;
 pub mod media;
@@ -35,7 +36,10 @@ pub fn run() {
             commands::set_panel_height,
             commands::set_compact_width,
             commands::media_snapshot,
-            commands::media_control
+            commands::media_control,
+            commands::clipboard_items,
+            commands::clipboard_copy,
+            commands::clipboard_clear
         ])
         .setup(|app| {
             let window = app
@@ -46,6 +50,7 @@ pub fn run() {
             // 轮询线程要在窗口定位完成之后再起，否则第一帧读到的是系统默认位置
             app.manage(state::runtime::StateHandle::spawn(app.handle()));
             app.manage(media::MediaHandle::spawn(app.handle()));
+            app.manage(clipboard::ClipboardHandle::spawn(app.handle()));
 
             let (modifiers, code) = TOGGLE_SHORTCUT;
             // 快捷键注册失败不能让整个外壳起不来：另一个实例占着组合键、

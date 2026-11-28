@@ -2,8 +2,9 @@
 //!
 //! 实时数据（媒体、剪贴板）一律走事件推送，不用 invoke 轮询（PRD §4.3）。
 
-use tauri::{State as TauriState, WebviewWindow};
+use tauri::{AppHandle, Emitter, State as TauriState, WebviewWindow};
 
+use crate::clipboard::{ClipItem, ClipboardHandle};
 use crate::media::{ControlAction, MediaHandle, MediaSnapshot};
 use crate::platform::focus::FocusLease;
 use crate::platform::{apply_state, geometry};
@@ -125,4 +126,23 @@ pub fn media_snapshot(handle: TauriState<'_, MediaHandle>) -> Option<MediaSnapsh
 #[tauri::command]
 pub fn media_control(handle: TauriState<'_, MediaHandle>, action: ControlAction) {
     handle.control(action);
+}
+
+/// 首帧剪贴板历史：前端挂载时读一次，之后靠 `atoll://clipboard` 事件增量更新。
+#[tauri::command]
+pub fn clipboard_items(handle: TauriState<'_, ClipboardHandle>) -> Vec<ClipItem> {
+    handle.items()
+}
+
+/// 把某条记录复制回剪贴板（PRD §6.3）。返回是否成功，前端据此给一次性反馈。
+#[tauri::command]
+pub fn clipboard_copy(handle: TauriState<'_, ClipboardHandle>, id: u64) -> bool {
+    handle.copy(id)
+}
+
+/// 清空全部历史（隐私硬性要求，设置页与后续入口共用）。
+#[tauri::command]
+pub fn clipboard_clear(app: AppHandle, handle: TauriState<'_, ClipboardHandle>) {
+    handle.clear();
+    let _ = app.emit(crate::clipboard::CLIPBOARD_EVENT, handle.items());
 }
