@@ -123,9 +123,12 @@ export function Panel({
       </div>
 
       <div className="panel__content">
-        <ModuleProvider value={api}>
-          <ActiveComponent />
-        </ModuleProvider>
+        {/* key 变化即重新挂载，触发一次淡入；高度已被 Rust 瞬切（PRD §5.4） */}
+        <div key={active.id} className="panel__layer">
+          <ModuleProvider value={api}>
+            <ActiveComponent />
+          </ModuleProvider>
+        </div>
       </div>
     </div>
   );

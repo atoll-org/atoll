@@ -174,6 +174,26 @@ body {
   animation: content-fade-out 120ms ease-out forwards;
 }
 
+/*
+ * tab 切换的过渡（PRD §5.4）。只在完全展开后播放：
+ * 展开过程由 .panel--opening .panel__content 整体淡入负责，两层叠加会让入场变慢。
+ * 高度是瞬时切的，旧内容已被裁掉，所以这里只做新内容淡入——
+ * 双向交叉在高度骤变下根本看不出来。
+ */
+.panel--open .panel__layer {
+  height: 100%;
+  animation: tab-fade-in 150ms ease-in-out;
+}
+
+@keyframes tab-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @keyframes content-fade-in {
   from {
     opacity: 0;
