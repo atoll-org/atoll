@@ -1,4 +1,5 @@
 use tauri::Manager;
+use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
 mod commands;
 pub mod geom;
@@ -7,15 +8,29 @@ pub mod state;
 
 use platform::focus::FocusLease;
 
+/// 全局快捷键：展开与收起切换（PRD §3.2）。
+const TOGGLE_SHORTCUT: (Modifiers, Code) = (Modifiers::CONTROL.union(Modifiers::SHIFT), Code::KeyM);
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(|app, _shortcut, event| {
+                    if event.state() == ShortcutState::Pressed {
+                        app.state::<state::runtime::StateHandle>().toggle();
+                    }
+                })
+                .build(),
+        )
         .manage(FocusLease::default())
         .invoke_handler(tauri::generate_handler![
             commands::begin_text_input,
             commands::end_text_input,
-            commands::commit_collapse
+            commands::commit_collapse,
+            commands::expand_now,
+            commands::toggle_expanded
         ])
         .setup(|app| {
             let window = app
@@ -24,8 +39,12 @@ pub fn run() {
             platform::setup_overlay(&window)?;
 
             // 轮询线程要在窗口定位完成之后再起，否则第一帧读到的是系统默认位置
-            let handle = state::runtime::StateHandle::spawn(app.handle());
-            app.manage(handle);
+            app.manage(state::runtime::StateHandle::spawn(app.handle()));
+
+            let (modifiers, code) = TOGGLE_SHORTCUT;
+            app.global_shortcut()
+                .register(Shortcut::new(Some(modifiers), code))?;
+
             Ok(())
         })
         .run(tauri::generate_context!())

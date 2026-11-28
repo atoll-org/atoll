@@ -1,3 +1,5 @@
+import { invoke } from "@tauri-apps/api/core";
+
 import { useClock } from "../hooks/useClock";
 import { formatClock } from "../lib/time";
 import { MediaIcon } from "./icons";
@@ -12,7 +14,7 @@ export function Capsule() {
   const now = useClock();
 
   return (
-    <div className="capsule">
+    <div className="capsule" onClick={() => void invoke("expand_now")}>
       <MediaIcon className="capsule__icon" />
       <span className="capsule__clock">{formatClock(now)}</span>
     </div>

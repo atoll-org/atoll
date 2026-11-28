@@ -1,5 +1,12 @@
-import { act, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  invoke: vi.fn(() => Promise.resolve()),
+}));
+
+vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.invoke }));
 
 import { Capsule } from "./Capsule";
 
@@ -7,6 +14,7 @@ describe("Capsule", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 10, 28, 20, 13, 0, 0));
+    mocks.invoke.mockClear();
   });
 
   afterEach(() => {
@@ -28,5 +36,13 @@ describe("Capsule", () => {
     });
 
     expect(screen.getByText("20:14")).toBeInTheDocument();
+  });
+
+  it("点击胶囊请求立即展开", () => {
+    const { container } = render(<Capsule />);
+
+    fireEvent.click(container.querySelector(".capsule") as Element);
+
+    expect(mocks.invoke).toHaveBeenCalledWith("expand_now");
   });
 });

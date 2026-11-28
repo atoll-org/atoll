@@ -7,6 +7,7 @@ use tauri::{State as TauriState, WebviewWindow};
 use crate::platform::apply_state;
 use crate::platform::focus::FocusLease;
 use crate::state::State;
+use crate::state::runtime::StateHandle;
 
 /// 进入文本输入态：允许窗口被激活，并接管前台以接收键盘输入。
 #[tauri::command]
@@ -47,4 +48,16 @@ pub fn end_text_input(
 #[tauri::command]
 pub fn commit_collapse(window: WebviewWindow) -> Result<(), String> {
     apply_state(&window, State::Collapsed, 0.0).map_err(|err| err.to_string())
+}
+
+/// 点击胶囊：立即展开，不等 400ms 悬停。
+#[tauri::command]
+pub fn expand_now(handle: TauriState<'_, StateHandle>) {
+    handle.expand_now();
+}
+
+/// 全局快捷键 Ctrl+Shift+M：展开与收起切换。
+#[tauri::command]
+pub fn toggle_expanded(handle: TauriState<'_, StateHandle>) {
+    handle.toggle();
 }

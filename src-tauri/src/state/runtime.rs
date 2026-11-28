@@ -24,10 +24,11 @@ pub const POLL_INTERVAL: Duration = Duration::from_millis(50);
 /// 状态事件的名称。前端按这个通道渲染胶囊或面板。
 pub const STATE_EVENT: &str = "atoll://state";
 
-/// 共享的状态机句柄。轮询线程与命令（点击、快捷键）都要改它。
+/// 共享的状态机句柄。轮询线程、点击命令、全局快捷键都要改它。
 #[derive(Clone)]
 pub struct StateHandle {
     machine: Arc<Mutex<Machine>>,
+    app: AppHandle,
 }
 
 impl StateHandle {
@@ -43,29 +44,26 @@ impl StateHandle {
         let scale = window.scale_factor().unwrap_or(1.0);
 
         let shared = machine.clone();
-        let app = app.clone();
+        let app_for_thread = app.clone();
         thread::Builder::new()
             .name("atoll-cursor".into())
-            .spawn(move || poll_loop(app, shared, hwnd, scale))
+            .spawn(move || poll_loop(app_for_thread, shared, hwnd, scale))
             .expect("无法创建光标轮询线程");
 
-        Self { machine }
+        Self {
+            machine,
+            app: app.clone(),
+        }
     }
 
     /// 点击胶囊：立即展开。
-    pub fn expand_now(&self) -> Option<State> {
-        self.machine
-            .lock()
-            .unwrap_or_else(|err| err.into_inner())
-            .expand_now()
+    pub fn expand_now(&self) {
+        self.transition(|machine| machine.expand_now());
     }
 
     /// 全局快捷键：展开与收起切换。
-    pub fn toggle(&self) -> State {
-        self.machine
-            .lock()
-            .unwrap_or_else(|err| err.into_inner())
-            .toggle()
+    pub fn toggle(&self) {
+        self.transition(|machine| Some(machine.toggle()));
     }
 
     pub fn current(&self) -> State {
@@ -73,6 +71,25 @@ impl StateHandle {
             .lock()
             .unwrap_or_else(|err| err.into_inner())
             .state()
+    }
+
+    /// 在锁内完成一次迁移并立刻应用副作用。
+    ///
+    /// 取旧状态与迁移必须原子：中间被轮询线程插进来时，
+    /// `react` 会拿错误的 previous 去判断「是不是从展开退回收起」。
+    fn transition<F>(&self, step: F)
+    where
+        F: FnOnce(&mut Machine) -> Option<State>,
+    {
+        let (previous, next) = {
+            let mut guard = self.machine.lock().unwrap_or_else(|err| err.into_inner());
+            let previous = guard.state();
+            (previous, step(&mut guard))
+        };
+
+        if let Some(next) = next {
+            react(&self.app, previous, next);
+        }
     }
 }
 
@@ -88,8 +105,6 @@ fn poll_loop(app: AppHandle, machine: Arc<Mutex<Machine>>, hwnd: isize, scale: f
             continue;
         };
 
-        // 取旧状态与推进状态必须在一把锁里完成，否则两次加锁之间
-        // 可能被命令线程插进来 toggle，previous 与实际迁移对不上。
         let (previous, changed) = {
             let mut guard = machine.lock().unwrap_or_else(|err| err.into_inner());
             let previous = guard.state();
@@ -141,10 +156,7 @@ fn resize_on_main(app: &AppHandle) {
 fn cursor_logical(scale: f64) -> Option<Point> {
     let mut point = POINT::default();
     unsafe { GetCursorPos(&mut point) }.ok()?;
-    Some(Point::new(
-        point.x as f64 / scale,
-        point.y as f64 / scale,
-    ))
+    Some(Point::new(point.x as f64 / scale, point.y as f64 / scale))
 }
 
 /// 窗口当前的可见内容矩形：整窗内缩掉透明阴影溢出。
