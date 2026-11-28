@@ -10,15 +10,16 @@ use crate::state::State;
 /// 尺寸变化后必须重新居中：紧凑态与展开态宽度差 228px，只改尺寸不改位置会让面板
 /// 偏到屏幕右侧。坐标用逻辑像素计算，缩放交给系统，保证 100%/125%/150% 三档下
 /// 胶囊高度都是 32 逻辑像素（PRD §8）。
+///
+/// `compact_width` 是胶囊宽度（已含左右内边距），由前端按摘要内容测量后下发。
 pub fn apply_state(
     window: &WebviewWindow,
     state: State,
     expanded_height: f64,
+    compact_width: f64,
 ) -> tauri::Result<()> {
     let (width, height) = match state {
-        State::Collapsed | State::Near => {
-            geometry::compact_window_size(geometry::DEFAULT_CONTENT_WIDTH)
-        }
+        State::Collapsed | State::Near => geometry::compact_window_size(compact_width),
         State::Expanded => geometry::panel_window_size(expanded_height),
     };
 
@@ -26,9 +27,14 @@ pub fn apply_state(
     center_on_primary(window, width)
 }
 
-/// 启动时的形态：收起态。
+/// 启动时的形态：收起态，宽度取最小值。
 pub fn place_compact(window: &WebviewWindow) -> tauri::Result<()> {
-    apply_state(window, State::Collapsed, 0.0)
+    apply_state(
+        window,
+        State::Collapsed,
+        0.0,
+        geometry::DEFAULT_CONTENT_WIDTH,
+    )
 }
 
 fn center_on_primary(window: &WebviewWindow, width: f64) -> tauri::Result<()> {

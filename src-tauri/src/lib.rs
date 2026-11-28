@@ -31,7 +31,8 @@ pub fn run() {
             commands::commit_collapse,
             commands::expand_now,
             commands::toggle_expanded,
-            commands::set_panel_height
+            commands::set_panel_height,
+            commands::set_compact_width
         ])
         .setup(|app| {
             let window = app

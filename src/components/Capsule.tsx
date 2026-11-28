@@ -1,22 +1,31 @@
 import { invoke } from "@tauri-apps/api/core";
 
 import { useClock } from "../hooks/useClock";
+import { useCompactWidth } from "../hooks/useCompactWidth";
 import { formatClock } from "../lib/time";
-import { MediaIcon } from "./icons";
+import type { ModuleDefinition } from "../modules/types";
 
 /**
  * 紧凑态胶囊。
  *
- * 首批只放媒体图标与时钟：模块摘要还没接入，先让几何与配色可以在真机上核对。
- * 摘要接入后按参考图的三段式（图标、摘要、时钟）排布，仍保持整体居中。
+ * 三段式：激活模块的图标、该模块的摘要、时钟（对齐参考图的折叠常驻状态）。
+ * 摘要由模块自己决定形态，`null` 表示没有可展示的内容——此时不占位也不占间距。
  */
-export function Capsule() {
+export function Capsule({ module }: { module: ModuleDefinition }) {
   const now = useClock();
+  const contentRef = useCompactWidth<HTMLDivElement>();
+
+  const Icon = module.icon;
+  const Summary = module.compactSummary;
 
   return (
     <div className="capsule" onClick={() => void invoke("expand_now")}>
-      <MediaIcon className="capsule__icon" />
-      <span className="capsule__clock">{formatClock(now)}</span>
+      {/* max-content：宽度只由内容决定，量出来的值才能反过来定窗口宽度 */}
+      <div className="capsule__content" ref={contentRef}>
+        <Icon className="capsule__icon" />
+        <Summary />
+        <span className="capsule__clock">{formatClock(now)}</span>
+      </div>
     </div>
   );
 }

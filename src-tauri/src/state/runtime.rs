@@ -15,7 +15,7 @@ use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, GetWindowRect};
 use super::{Frame, Machine, State};
 use crate::geom::{Point, Rect};
 use crate::platform::apply_state;
-use crate::platform::geometry::SHADOW_OVERFLOW;
+use crate::platform::geometry::{DEFAULT_CONTENT_WIDTH, SHADOW_OVERFLOW};
 
 /// 轮询间隔。50ms 足够让 400ms 的悬停阈值误差不超过一个周期，
 /// 又不至于让常驻进程产生可测量的 CPU 占用。
@@ -31,6 +31,9 @@ pub struct StateHandle {
     /// 当前激活模块声明的展开高度。前端切换 tab 时更新，展开时直接用这个值，
     /// 避免 Rust 侧再存一份「现在该多高」而与注册表脱节。
     panel_height: Arc<Mutex<f64>>,
+    /// 胶囊宽度。由前端测量摘要文本后下发（PRD §7.4 的 140–320 自适应），
+    /// 展开态用不到，但要存着：收起时窗口要靠它缩回去。
+    compact_width: Arc<Mutex<f64>>,
     app: AppHandle,
 }
 
@@ -56,6 +59,7 @@ impl StateHandle {
         Self {
             machine,
             panel_height: Arc::new(Mutex::new(super::PLACEHOLDER_PANEL_HEIGHT)),
+            compact_width: Arc::new(Mutex::new(DEFAULT_CONTENT_WIDTH)),
             app: app.clone(),
         }
     }
@@ -67,6 +71,20 @@ impl StateHandle {
 
     pub fn panel_height(&self) -> f64 {
         *self.panel_height.lock().unwrap_or_else(|err| err.into_inner())
+    }
+
+    /// 记下胶囊宽度。是否立即应用由调用方决定。
+    ///
+    /// 入参必须已钳制：这里的值会被收起动作直接拿去定窗口尺寸。
+    pub fn store_compact_width(&self, width: f64) {
+        *self
+            .compact_width
+            .lock()
+            .unwrap_or_else(|err| err.into_inner()) = width;
+    }
+
+    pub fn compact_width(&self) -> f64 {
+        *self.compact_width.lock().unwrap_or_else(|err| err.into_inner())
     }
 
     /// 点击胶囊：立即展开。
@@ -155,13 +173,15 @@ fn react(app: &AppHandle, previous: State, next: State) {
 }
 
 fn resize_on_main(app: &AppHandle) {
-    let height = app.state::<StateHandle>().panel_height();
+    let handle = app.state::<StateHandle>();
+    let height = handle.panel_height();
+    let width = handle.compact_width();
     let app = app.clone();
     let _ = app.clone().run_on_main_thread(move || {
         let Some(window) = app.get_webview_window("main") else {
             return;
         };
-        if let Err(err) = apply_state(&window, State::Expanded, height) {
+        if let Err(err) = apply_state(&window, State::Expanded, height, width) {
             eprintln!("展开窗口失败：{err}");
         }
     });

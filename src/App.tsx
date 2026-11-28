@@ -66,9 +66,13 @@ function App() {
     [applyHeight],
   );
 
+  // 胶囊显示的是激活模块的摘要，切 tab 时跟着换
+  const active =
+    REGISTRY.find((module) => module.id === activeId) ?? REGISTRY[0];
+
   return (
     <div className="stage">
-      <Capsule />
+      <Capsule module={active} />
       {phase !== "closed" && (
         <Panel
           modules={REGISTRY}

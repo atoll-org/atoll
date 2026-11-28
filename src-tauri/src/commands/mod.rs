@@ -4,8 +4,8 @@
 
 use tauri::{State as TauriState, WebviewWindow};
 
-use crate::platform::apply_state;
 use crate::platform::focus::FocusLease;
+use crate::platform::{apply_state, geometry};
 use crate::state::State;
 use crate::state::runtime::StateHandle;
 
@@ -46,8 +46,12 @@ pub fn end_text_input(
 /// 收起由前端主导：窗口先保持面板大小，等 180ms 动画结束再缩，
 /// 否则窗口先变小会把还没播完的收起动画直接裁掉。
 #[tauri::command]
-pub fn commit_collapse(window: WebviewWindow) -> Result<(), String> {
-    apply_state(&window, State::Collapsed, 0.0).map_err(|err| err.to_string())
+pub fn commit_collapse(
+    window: WebviewWindow,
+    handle: TauriState<'_, StateHandle>,
+) -> Result<(), String> {
+    let width = handle.compact_width();
+    apply_state(&window, State::Collapsed, 0.0, width).map_err(|err| err.to_string())
 }
 
 /// 点击胶囊：立即展开，不等 400ms 悬停。
@@ -79,5 +83,33 @@ pub fn set_panel_height(
     if handle.current() != State::Expanded {
         return Ok(());
     }
-    apply_state(&window, State::Expanded, height).map_err(|err| err.to_string())
+    let width = handle.compact_width();
+    apply_state(&window, State::Expanded, height, width).map_err(|err| err.to_string())
+}
+
+/// 调整胶囊宽度：前端测量摘要文本后下发（PRD §7.4 的 140–320 自适应）。
+///
+/// 与 `set_panel_height` 同一套策略：先记录再按需应用。展开态下窗口是面板尺寸，
+/// 此时改宽度会把面板挤窄，所以只存不应用；收起/悬停态才真正改窗口。
+#[tauri::command]
+pub fn set_compact_width(
+    window: WebviewWindow,
+    handle: TauriState<'_, StateHandle>,
+    width: f64,
+) -> Result<(), String> {
+    let width = geometry::clamp_content_width(width);
+    // 钳制后都是整数，差值小于半像素即可认定没变。宽度没变就不动窗口：
+    // 每次 set_size 都会重新居中，频繁调用会让胶囊抖。
+    if (handle.compact_width() - width).abs() < 0.5 {
+        return Ok(());
+    }
+    handle.store_compact_width(width);
+
+    match handle.current() {
+        State::Collapsed | State::Near => {
+            apply_state(&window, State::Collapsed, 0.0, width).map_err(|err| err.to_string())
+        }
+        // 展开态：只记录，收起时由 commit_collapse 用上
+        State::Expanded => Ok(()),
+    }
 }

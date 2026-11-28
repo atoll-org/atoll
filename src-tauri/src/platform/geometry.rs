@@ -31,9 +31,20 @@ pub const PANEL_WIDTH: f64 = 380.0;
 /// 面板顶部 tab 栏高度（PRD §7.5.1）。
 pub const TAB_BAR_HEIGHT: f64 = 36.0;
 
+/// 把前端测量出的内容宽度钳到 PRD 允许的区间。
+///
+/// 前端按 DOM 实测宽度下发，测量值可能是 0（首次渲染、字体未就绪）或小数（亚像素），
+/// 这里统一收口：非有限值按默认宽度处理，钳制后再取整，避免窗口宽度出现小数。
+pub fn clamp_content_width(content_width: f64) -> f64 {
+    if !content_width.is_finite() || content_width <= 0.0 {
+        return DEFAULT_CONTENT_WIDTH;
+    }
+    content_width.clamp(MIN_CONTENT_WIDTH, MAX_CONTENT_WIDTH).round()
+}
+
 /// 紧凑态窗口尺寸 = 胶囊几何 + 左右溢出 + 底部溢出。
 pub fn compact_window_size(content_width: f64) -> (f64, f64) {
-    let width = content_width.clamp(MIN_CONTENT_WIDTH, MAX_CONTENT_WIDTH);
+    let width = clamp_content_width(content_width);
     (width + SHADOW_OVERFLOW * 2.0, CAPSULE_HEIGHT + SHADOW_OVERFLOW)
 }
 
@@ -71,6 +82,17 @@ mod tests {
     fn 内容宽度被钳到上下限() {
         assert_eq!(compact_window_size(10.0).0, 140.0 + 12.0);
         assert_eq!(compact_window_size(9999.0).0, 320.0 + 12.0);
+    }
+
+    #[test]
+    fn 内容宽度取整且异常值回落到默认() {
+        assert_eq!(clamp_content_width(187.4), 187.0);
+        assert_eq!(clamp_content_width(187.6), 188.0);
+        // 首次渲染时 DOM 还没排版，量到 0 不能把窗口缩成一条缝
+        assert_eq!(clamp_content_width(0.0), MIN_CONTENT_WIDTH);
+        assert_eq!(clamp_content_width(-5.0), MIN_CONTENT_WIDTH);
+        assert_eq!(clamp_content_width(f64::NAN), MIN_CONTENT_WIDTH);
+        assert_eq!(clamp_content_width(f64::INFINITY), MIN_CONTENT_WIDTH);
     }
 
     #[test]

@@ -39,10 +39,21 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
 
   color: var(--text-primary);
   font-family: var(--font-ui);
+}
+
+/*
+ * 内容整体居中，宽度取自然宽度：量出来的值反过来决定窗口宽度（PRD §7.4）。
+ * 内边距必须在这一层——窗口宽度 = 这里量到的宽度 + 左右内边距。
+ */
+.capsule__content {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: max-content;
+  padding: 0 14px;
 }
 
 .capsule__icon {
