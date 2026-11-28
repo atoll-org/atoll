@@ -2,6 +2,8 @@
   "name": "atoll",
   "private": true,
   "version": "0.1.0",
+  "description": "Atoll —— 常驻屏幕顶部的 Windows 灵动岛交互外壳",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
