@@ -6,11 +6,12 @@
 /// 紧凑态胶囊高度（PRD §7.4）。
 pub const CAPSULE_HEIGHT: f64 = 32.0;
 
-/// 紧凑态内容宽度的默认值。
+/// 紧凑态内容宽度的初始值。
 ///
 /// PRD §7.4 要求宽度随摘要内容在 140–320 之间自适应，最终由前端测量文本后下发。
-/// 在接入模块摘要之前用固定值，避免窗口宽度依赖尚不存在的数据。
-pub const DEFAULT_CONTENT_WIDTH: f64 = 200.0;
+/// 摘要尚未接入时取最小宽度：首批只有图标与时钟，按 200 会留下大片空白，
+/// 与参考图的胶囊比例不符。
+pub const DEFAULT_CONTENT_WIDTH: f64 = MIN_CONTENT_WIDTH;
 
 /// 内容宽度下限（PRD §7.4）。
 pub const MIN_CONTENT_WIDTH: f64 = 140.0;
@@ -43,10 +44,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn 默认内容宽度得到胶囊加左右与底部溢出() {
+    fn 默认内容宽度取最小值并换算成窗口尺寸() {
+        assert_eq!(DEFAULT_CONTENT_WIDTH, MIN_CONTENT_WIDTH);
+
         let (width, height) = compact_window_size(DEFAULT_CONTENT_WIDTH);
 
-        assert_eq!(width, 200.0 + 12.0);
+        assert_eq!(width, 140.0 + 12.0);
         assert_eq!(height, 32.0 + 6.0);
     }
 
