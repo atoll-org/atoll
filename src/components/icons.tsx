@@ -126,3 +126,60 @@ export function NoteIcon({ className, size = 20 }: IconProps) {
     </svg>
   );
 }
+
+/** 剪贴板：夹板 + 顶部卡扣。模块图标与空状态共用。 */
+export function ClipboardIcon({ className, size = 14 }: IconProps) {
+  return (
+    <svg
+      className={className}
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden="true"
+    >
+      <rect
+        x="3.2"
+        y="2.8"
+        width="9.6"
+        height="11"
+        rx="1.8"
+        stroke="currentColor"
+        strokeWidth="1.3"
+      />
+      <path
+        d="M6 2.8V2.2a.9.9 0 0 1 .9-.9h2.2a.9.9 0 0 1 .9.9v.6z"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M6 7h4M6 9.6h4"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+/** 文本类型标记：三条横线，用于列表项左侧的类型图标。 */
+export function TextIcon({ className, size = 14 }: IconProps) {
+  return (
+    <svg
+      className={className}
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M3 4.5h10M3 8h7M3 11.5h9"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}

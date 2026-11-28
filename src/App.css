@@ -409,3 +409,105 @@ body {
   background: var(--bg-raised);
   color: var(--text-secondary);
 }
+
+/* ---------- 剪贴板面板 ---------- */
+
+.clipboard {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  /* 4px 滚动条：轨道透明，滑块 --line（PRD §7.5.4） */
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+.clipboard::-webkit-scrollbar {
+  width: 4px;
+}
+
+.clipboard::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.clipboard::-webkit-scrollbar-thumb {
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.clipboard::-webkit-scrollbar-thumb:hover {
+  background: var(--text-tertiary);
+}
+
+.clipboard__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-family: var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms ease-in-out;
+}
+
+.clipboard__item:hover {
+  background: var(--bg-raised);
+}
+
+.clipboard__type {
+  flex: none;
+  color: var(--text-tertiary);
+}
+
+.clipboard__text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.clipboard__time {
+  flex: none;
+  color: var(--text-tertiary);
+  font-size: 11px;
+  line-height: 14px;
+  white-space: nowrap;
+}
+
+/*
+ * 一次性复制反馈：用伪元素承载强调色，靠 opacity 从 20% 淡到 0。
+ * 不直接动画 background-color 的透明度——那需要 color-mix 才能叠加在 hover 背景上。
+ */
+.clipboard__item--flash::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--accent-clipboard);
+  pointer-events: none;
+  animation: clipboard-flash var(--duration-flash) ease-out forwards;
+}
+
+@keyframes clipboard-flash {
+  from {
+    opacity: 0.2;
+  }
+  to {
+    opacity: 0;
+  }
+}
