@@ -1,0 +1,20 @@
+/* 设计令牌（PRD §7.2）。
+   组件不写死色值；首批只声明当前用到的令牌，其余随对应模块补齐。 */
+:root {
+  color-scheme: dark;
+
+  --bg-base: #0e1014;
+  --bg-surface: #15181d;
+  --line: #242a33;
+
+  /* 参考图的胶囊是近黑，与面板表面（--bg-surface）明显分层；
+     深色底但不取纯黑，避免与 OLED 真黑边界融合。 */
+  --bg-capsule: #0a0c0f;
+
+  --text-primary: #e8eaed;
+  --text-secondary: rgba(232, 234, 237, 0.55);
+  --text-tertiary: rgba(232, 234, 237, 0.35);
+
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace;
+}

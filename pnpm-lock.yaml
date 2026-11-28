@@ -24,6 +24,9 @@ importers:
       '@tauri-apps/cli':
         specifier: ^2
         version: 2.12.6
+      '@testing-library/dom':
+        specifier: ^10.4.2
+        version: 10.4.2
       '@testing-library/jest-dom':
         specifier: ^8.0.0
         version: 8.0.0(@testing-library/dom@10.4.2)(vitest@5.1.2(jsdom@31.0.1)(vite@8.4.0))
