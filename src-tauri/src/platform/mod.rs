@@ -8,7 +8,7 @@ pub mod geometry;
 mod win32;
 mod window;
 
-pub use window::place_compact;
+pub use window::{apply_state, place_compact};
 
 use tauri::WebviewWindow;
 

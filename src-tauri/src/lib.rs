@@ -21,6 +21,10 @@ pub fn run() {
                 .get_webview_window("main")
                 .expect("tauri.conf.json 必须定义 label 为 main 的主窗口");
             platform::setup_overlay(&window)?;
+
+            // 轮询线程要在窗口定位完成之后再起，否则第一帧读到的是系统默认位置
+            let handle = state::runtime::StateHandle::spawn(app.handle());
+            app.manage(handle);
             Ok(())
         })
         .run(tauri::generate_context!())

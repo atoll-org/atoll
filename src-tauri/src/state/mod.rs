@@ -22,6 +22,14 @@ pub const HOVER_DELAY: Duration = Duration::from_millis(400);
 /// 光标离开后保持展开的缓冲时间（PRD §3.4）。
 pub const COLLAPSE_GRACE: Duration = Duration::from_millis(300);
 
+/// 面板内容区高度的占位值。
+///
+/// 模块系统接入后，展开高度由各模块在元信息里声明的 `expandedHeight` 决定
+/// （PRD §3.3、§5.1）。在此之前先按媒体模块的声明值占位，避免窗口高度凭感觉定。
+pub const PLACEHOLDER_PANEL_HEIGHT: f64 = 148.0;
+
+pub mod runtime;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum State {
