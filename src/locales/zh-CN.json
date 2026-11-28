@@ -1,6 +1,7 @@
 {
   "tab": {
-    "media": "媒体"
+    "media": "媒体",
+    "settings": "设置"
   },
   "panel": {
     "emptyMedia": "无正在播放的媒体"

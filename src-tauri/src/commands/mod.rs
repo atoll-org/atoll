@@ -2,13 +2,18 @@
 //!
 //! 实时数据（媒体、剪贴板）一律走事件推送，不用 invoke 轮询（PRD §4.3）。
 
-use tauri::{State, WebviewWindow};
+use tauri::{State as TauriState, WebviewWindow};
 
+use crate::platform::apply_state;
 use crate::platform::focus::FocusLease;
+use crate::state::State;
 
 /// 进入文本输入态：允许窗口被激活，并接管前台以接收键盘输入。
 #[tauri::command]
-pub fn begin_text_input(window: WebviewWindow, lease: State<'_, FocusLease>) -> Result<(), String> {
+pub fn begin_text_input(
+    window: WebviewWindow,
+    lease: TauriState<'_, FocusLease>,
+) -> Result<(), String> {
     let hwnd = window.hwnd().map_err(|err| err.to_string())?;
     lease.acquire(hwnd);
 
@@ -26,8 +31,20 @@ pub fn begin_text_input(window: WebviewWindow, lease: State<'_, FocusLease>) -> 
 
 /// 退出文本输入态：恢复不可激活，并把焦点还给进入前的窗口。
 #[tauri::command]
-pub fn end_text_input(window: WebviewWindow, lease: State<'_, FocusLease>) -> Result<(), String> {
+pub fn end_text_input(
+    window: WebviewWindow,
+    lease: TauriState<'_, FocusLease>,
+) -> Result<(), String> {
     let hwnd = window.hwnd().map_err(|err| err.to_string())?;
     lease.release(hwnd);
     Ok(())
+}
+
+/// 收起动画播完后把窗口缩回胶囊尺寸。
+///
+/// 收起由前端主导：窗口先保持面板大小，等 180ms 动画结束再缩，
+/// 否则窗口先变小会把还没播完的收起动画直接裁掉。
+#[tauri::command]
+pub fn commit_collapse(window: WebviewWindow) -> Result<(), String> {
+    apply_state(&window, State::Collapsed, 0.0).map_err(|err| err.to_string())
 }

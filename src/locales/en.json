@@ -1,6 +1,7 @@
 {
   "tab": {
-    "media": "Media"
+    "media": "Media",
+    "settings": "Settings"
   },
   "panel": {
     "emptyMedia": "No media playing"

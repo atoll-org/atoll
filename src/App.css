@@ -16,10 +16,18 @@ body {
 }
 
 #root {
+  position: relative;
   box-sizing: border-box;
   /* 左右与底部各 6px 给阴影留位，顶部贴屏幕边缘不留 */
   padding: 0 6px 6px;
 }
+
+.stage {
+  position: relative;
+  height: 100%;
+}
+
+/* ---------- 紧凑态胶囊 ---------- */
 
 .capsule {
   height: 32px;
@@ -48,4 +56,154 @@ body {
   /* 数字宽度固定，切换分钟时不推动左右元素 */
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
+}
+
+/* ---------- 展开面板 ---------- */
+
+.panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 100%;
+  overflow: hidden;
+
+  display: flex;
+  flex-direction: column;
+
+  /* 顶部贴屏幕边缘，只有底部是圆角，与胶囊一致 */
+  border-radius: 0 0 14px 14px;
+  background: var(--bg-surface);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  font-family: var(--font-ui);
+}
+
+.panel--opening {
+  animation: panel-open var(--duration-panel) cubic-bezier(0.33, 1, 0.68, 1) forwards;
+}
+
+.panel--closing {
+  animation: panel-close var(--duration-panel) cubic-bezier(0.33, 1, 0.68, 1) forwards;
+}
+
+@keyframes panel-open {
+  from {
+    height: 0;
+  }
+  to {
+    height: 100%;
+  }
+}
+
+@keyframes panel-close {
+  from {
+    height: 100%;
+  }
+  to {
+    height: 0;
+  }
+}
+
+.panel__tabs {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 12px;
+}
+
+.panel__tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  transition:
+    background-color 150ms ease-in-out,
+    color 150ms ease-in-out;
+}
+
+.panel__tab--active {
+  background: var(--bg-raised);
+  color: var(--accent-media);
+}
+
+.panel__settings {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    background-color 150ms ease-in-out,
+    color 150ms ease-in-out;
+}
+
+.panel__settings:hover {
+  background: var(--bg-raised);
+  color: var(--text-primary);
+}
+
+.panel__content {
+  flex: 1;
+  min-height: 0;
+  padding: 0 16px 16px;
+  overflow: hidden;
+}
+
+/* 内容比面板晚 60ms 淡入，避免和窗口尺寸变化同时到位而闪一下（PRD §3.5） */
+.panel--opening .panel__content {
+  animation: content-fade-in 160ms ease-out 60ms both;
+}
+
+.panel--closing .panel__content {
+  animation: content-fade-out 120ms ease-out forwards;
+}
+
+@keyframes content-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes content-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.panel__empty {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.panel__empty svg {
+  color: var(--text-tertiary);
 }

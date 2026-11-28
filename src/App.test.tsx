@@ -1,0 +1,89 @@
+import { act, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  handler: undefined as ((event: { payload: string }) => void) | undefined,
+  invoke: vi.fn(() => Promise.resolve()),
+}));
+
+vi.mock("@tauri-apps/api/event", () => ({
+  listen: (_name: string, handler: (event: { payload: string }) => void) => {
+    mocks.handler = handler;
+    return Promise.resolve(() => {});
+  },
+}));
+
+vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.invoke }));
+
+import App from "./App";
+import "./locales/i18n";
+
+describe("App", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    mocks.invoke.mockClear();
+  });
+
+  async function mountAndExpand() {
+    const view = render(<App />);
+    await waitFor(() => expect(mocks.handler).toBeDefined());
+
+    act(() => {
+      mocks.handler?.({ payload: "expanded" });
+    });
+
+    const panel = await waitFor(() => {
+      const element = view.container.querySelector(".panel");
+      expect(element).not.toBeNull();
+      return element as HTMLElement;
+    });
+
+    return { ...view, panel };
+  }
+
+  it("收到展开事件后渲染面板", async () => {
+    await mountAndExpand();
+
+    expect(screen.getByText("No media playing")).toBeInTheDocument();
+  });
+
+  it("展开阶段不通知窗口缩回", async () => {
+    await mountAndExpand();
+
+    expect(mocks.invoke).not.toHaveBeenCalled();
+  });
+
+  it("收起动画播完才通知窗口缩回胶囊", async () => {
+    const { panel } = await mountAndExpand();
+
+    act(() => {
+      mocks.handler?.({ payload: "collapsed" });
+    });
+
+    await waitFor(() => expect(panel.className).toContain("closing"), {
+      timeout: 2000,
+    });
+    expect(mocks.invoke).not.toHaveBeenCalled();
+
+    await waitFor(
+      () => expect(mocks.invoke).toHaveBeenCalledWith("commit_collapse"),
+      { timeout: 2000 },
+    );
+  });
+
+  it("收起完成后面板卸载，只剩胶囊", async () => {
+    const { panel, container } = await mountAndExpand();
+
+    act(() => {
+      mocks.handler?.({ payload: "collapsed" });
+    });
+    await waitFor(() => expect(panel.className).toContain("closing"), {
+      timeout: 2000,
+    });
+
+    await waitFor(() => expect(container.querySelector(".panel")).toBeNull(), {
+      timeout: 2000,
+    });
+    expect(container.querySelector(".capsule")).not.toBeNull();
+  });
+});

@@ -14,7 +14,8 @@ pub fn run() {
         .manage(FocusLease::default())
         .invoke_handler(tauri::generate_handler![
             commands::begin_text_input,
-            commands::end_text_input
+            commands::end_text_input,
+            commands::commit_collapse
         ])
         .setup(|app| {
             let window = app

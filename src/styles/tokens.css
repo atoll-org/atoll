@@ -5,6 +5,7 @@
 
   --bg-base: #0e1014;
   --bg-surface: #15181d;
+  --bg-raised: #1c2027;
   --line: #242a33;
 
   /* 参考图的胶囊是近黑，与面板表面（--bg-surface）明显分层；
@@ -14,6 +15,11 @@
   --text-primary: #e8eaed;
   --text-secondary: rgba(232, 234, 237, 0.55);
   --text-tertiary: rgba(232, 234, 237, 0.35);
+
+  /* 模块强调色是模块身份，同一模块在所有位置用同一个色（PRD §7.2） */
+  --accent-media: #4db6a0;
+  --accent-clipboard: #5b9cf5;
+  --accent-todo: #9b7ede;
 
   --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace;
