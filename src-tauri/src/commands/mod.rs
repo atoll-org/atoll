@@ -4,6 +4,7 @@
 
 use tauri::{State as TauriState, WebviewWindow};
 
+use crate::media::{ControlAction, MediaHandle, MediaSnapshot};
 use crate::platform::focus::FocusLease;
 use crate::platform::{apply_state, geometry};
 use crate::state::State;
@@ -112,4 +113,16 @@ pub fn set_compact_width(
         // 展开态：只记录，收起时由 commit_collapse 用上
         State::Expanded => Ok(()),
     }
+}
+
+/// 首帧媒体快照：前端挂载时读一次，之后靠 `atoll://media` 事件增量更新。
+#[tauri::command]
+pub fn media_snapshot(handle: TauriState<'_, MediaHandle>) -> Option<MediaSnapshot> {
+    handle.snapshot()
+}
+
+/// 播放控制。网易云降级态由宿主改走模拟媒体键（PRD §6.2）。
+#[tauri::command]
+pub fn media_control(handle: TauriState<'_, MediaHandle>, action: ControlAction) {
+    handle.control(action);
 }
