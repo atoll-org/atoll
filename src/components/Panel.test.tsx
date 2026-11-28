@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import "../locales/i18n";
@@ -7,7 +7,22 @@ import {
   COLLAPSE_MS,
   EXPAND_MS,
 } from "../lib/motion";
-import { Panel } from "./Panel";
+import { REGISTRY } from "../modules/registry";
+import { Panel, type PanelPhase } from "./Panel";
+
+function renderPanel(phase: PanelPhase, overrides: Record<string, unknown> = {}) {
+  return render(
+    <Panel
+      modules={REGISTRY}
+      activeId="media"
+      onSelect={() => {}}
+      phase={phase}
+      onAnimationEnd={() => {}}
+      onResize={() => {}}
+      {...overrides}
+    />,
+  );
+}
 
 describe("Panel", () => {
   beforeEach(() => {
@@ -18,23 +33,32 @@ describe("Panel", () => {
     vi.useRealTimers();
   });
 
-  it("渲染模块 tab 与空状态", () => {
-    render(<Panel phase="open" onAnimationEnd={() => {}} />);
+  it("按注册表渲染 tab 与激活模块内容", () => {
+    renderPanel("open");
 
     expect(screen.getByText("Media")).toBeInTheDocument();
     expect(screen.getByText("No media playing")).toBeInTheDocument();
   });
 
   it("设置按钮带无障碍名称", () => {
-    render(<Panel phase="open" onAnimationEnd={() => {}} />);
+    renderPanel("open");
 
     expect(screen.getByRole("button", { name: "Settings" })).toBeInTheDocument();
+  });
+
+  it("点 tab 把模块 id 交给宿主", () => {
+    const onSelect = vi.fn();
+    renderPanel("open", { onSelect });
+
+    fireEvent.click(screen.getByText("Media"));
+
+    expect(onSelect).toHaveBeenCalledWith("media");
   });
 
   it("动画事件丢失时由超时兜底完成展开", () => {
     vi.useFakeTimers();
     const onEnd = vi.fn();
-    render(<Panel phase="opening" onAnimationEnd={onEnd} />);
+    renderPanel("opening", { onAnimationEnd: onEnd });
 
     vi.advanceTimersByTime(EXPAND_MS + ANIMATION_FALLBACK_MARGIN_MS - 1);
     expect(onEnd).not.toHaveBeenCalled();
@@ -46,9 +70,18 @@ describe("Panel", () => {
   it("收起走同一套兜底且只上报一次", () => {
     vi.useFakeTimers();
     const onEnd = vi.fn();
-    const { rerender } = render(<Panel phase="opening" onAnimationEnd={onEnd} />);
+    const { rerender } = renderPanel("opening", { onAnimationEnd: onEnd });
 
-    rerender(<Panel phase="closing" onAnimationEnd={onEnd} />);
+    rerender(
+      <Panel
+        modules={REGISTRY}
+        activeId="media"
+        onSelect={() => {}}
+        phase="closing"
+        onAnimationEnd={onEnd}
+        onResize={() => {}}
+      />,
+    );
     vi.advanceTimersByTime(COLLAPSE_MS + ANIMATION_FALLBACK_MARGIN_MS - 1);
     expect(onEnd).not.toHaveBeenCalled();
 

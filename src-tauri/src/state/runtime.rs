@@ -28,6 +28,9 @@ pub const STATE_EVENT: &str = "atoll://state";
 #[derive(Clone)]
 pub struct StateHandle {
     machine: Arc<Mutex<Machine>>,
+    /// 当前激活模块声明的展开高度。前端切换 tab 时更新，展开时直接用这个值，
+    /// 避免 Rust 侧再存一份「现在该多高」而与注册表脱节。
+    panel_height: Arc<Mutex<f64>>,
     app: AppHandle,
 }
 
@@ -52,8 +55,18 @@ impl StateHandle {
 
         Self {
             machine,
+            panel_height: Arc::new(Mutex::new(super::PLACEHOLDER_PANEL_HEIGHT)),
             app: app.clone(),
         }
+    }
+
+    /// 记下当前模块的展开高度。是否立即应用由调用方决定。
+    pub fn store_panel_height(&self, height: f64) {
+        *self.panel_height.lock().unwrap_or_else(|err| err.into_inner()) = height;
+    }
+
+    pub fn panel_height(&self) -> f64 {
+        *self.panel_height.lock().unwrap_or_else(|err| err.into_inner())
     }
 
     /// 点击胶囊：立即展开。
@@ -142,12 +155,13 @@ fn react(app: &AppHandle, previous: State, next: State) {
 }
 
 fn resize_on_main(app: &AppHandle) {
+    let height = app.state::<StateHandle>().panel_height();
     let app = app.clone();
     let _ = app.clone().run_on_main_thread(move || {
         let Some(window) = app.get_webview_window("main") else {
             return;
         };
-        if let Err(err) = apply_state(&window, State::Expanded, super::PLACEHOLDER_PANEL_HEIGHT) {
+        if let Err(err) = apply_state(&window, State::Expanded, height) {
             eprintln!("展开窗口失败：{err}");
         }
     });

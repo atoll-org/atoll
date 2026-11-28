@@ -61,3 +61,23 @@ pub fn expand_now(handle: TauriState<'_, StateHandle>) {
 pub fn toggle_expanded(handle: TauriState<'_, StateHandle>) {
     handle.toggle();
 }
+
+/// 调整展开面板的内容高度（tab 切换或模块请求）。
+///
+/// 高度先记在句柄里再按需应用：收起状态下只更新记录，等下次展开直接用，
+/// 否则收起时改高度会把窗口撑成面板大小，而状态机还以为自己收着。
+#[tauri::command]
+pub fn set_panel_height(
+    window: WebviewWindow,
+    handle: TauriState<'_, StateHandle>,
+    height: f64,
+) -> Result<(), String> {
+    // 防御性上限：模块声明的值再离谱也不该把面板撑到屏幕外
+    let height = height.clamp(0.0, 1200.0);
+    handle.store_panel_height(height);
+
+    if handle.current() != State::Expanded {
+        return Ok(());
+    }
+    apply_state(&window, State::Expanded, height).map_err(|err| err.to_string())
+}

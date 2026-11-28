@@ -32,6 +32,15 @@ export type LocalizedName = {
   en: string;
 };
 
+/**
+ * 按当前界面语言取模块名（PRD §6.5）。
+ *
+ * 只区分中英：v0.1 只有两套语言包，`zh-Hans` / `zh-TW` 一律按中文渲染。
+ */
+export function localizedName(name: LocalizedName, language: string): string {
+  return language.toLowerCase().startsWith("zh") ? name.zh : name.en;
+}
+
 export type ModuleIconProps = {
   size?: number;
   className?: string;

@@ -5,6 +5,7 @@ import "./App.css";
 import { Capsule } from "./components/Capsule";
 import { Panel } from "./components/Panel";
 import { useWindowState } from "./hooks/useWindowState";
+import { REGISTRY } from "./modules/registry";
 
 /**
  * 面板的四段相位。
@@ -17,6 +18,8 @@ type Phase = "closed" | "opening" | "open" | "closing";
 function App() {
   const windowState = useWindowState();
   const [phase, setPhase] = useState<Phase>("closed");
+  // 激活模块只在会话内记忆，跨会话恢复留到后续版本（PRD §5.4）
+  const [activeId, setActiveId] = useState(REGISTRY[0].id);
 
   // 动画结束回调必须稳定，用 ref 读最新相位，而不是把 phase 放进依赖里
   // 让回调每次渲染都重建（AGENTS 坑 #9）。
@@ -46,11 +49,35 @@ function App() {
     }
   }, []);
 
+  // 高度变化的唯一出口：模块请求与 tab 切换都走这里
+  const applyHeight = useCallback((height: number) => {
+    void invoke("set_panel_height", { height });
+  }, []);
+
+  const handleSelect = useCallback(
+    (id: string) => {
+      setActiveId(id);
+      const target = REGISTRY.find((module) => module.id === id);
+      if (target) {
+        // 切 tab 时窗口高度瞬时切到目标模块的声明高度，内容交叉淡入（PRD §5.4）
+        applyHeight(target.expandedHeight);
+      }
+    },
+    [applyHeight],
+  );
+
   return (
     <div className="stage">
       <Capsule />
       {phase !== "closed" && (
-        <Panel phase={phase} onAnimationEnd={handlePanelAnimationEnd} />
+        <Panel
+          modules={REGISTRY}
+          activeId={activeId}
+          onSelect={handleSelect}
+          phase={phase}
+          onAnimationEnd={handlePanelAnimationEnd}
+          onResize={applyHeight}
+        />
       )}
     </div>
   );

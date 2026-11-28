@@ -30,7 +30,8 @@ pub fn run() {
             commands::end_text_input,
             commands::commit_collapse,
             commands::expand_now,
-            commands::toggle_expanded
+            commands::toggle_expanded,
+            commands::set_panel_height
         ])
         .setup(|app| {
             let window = app
