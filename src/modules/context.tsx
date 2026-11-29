@@ -148,7 +148,8 @@ export type ClipboardAccess = {
   state: ClipboardState;
   /** 复制回剪贴板，返回是否成功（成功才该给一次性反馈）。 */
   copy(id: number): Promise<boolean>;
-  clear(): void;
+  /** 清空历史，返回是否成功。 */
+  clear(): Promise<boolean>;
 };
 
 /** 没有 clipboard.read 权限时返回的固定空状态。 */
@@ -187,9 +188,9 @@ export function useAtollClipboard(): ClipboardAccess {
     clear: () => {
       if (!canWrite) {
         deny("清空");
-        return;
+        return Promise.resolve(false);
       }
-      void clearClipboard();
+      return clearClipboard();
     },
   };
 }

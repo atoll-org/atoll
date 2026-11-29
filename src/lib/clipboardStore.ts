@@ -79,11 +79,13 @@ export async function copyClipItem(id: number): Promise<boolean> {
 }
 
 /** 清空全部历史（隐私入口，设置页接入后共用）。 */
-export async function clearClipboard() {
+export async function clearClipboard(): Promise<boolean> {
   try {
     await invoke("clipboard_clear");
+    return true;
   } catch (error) {
     console.error("清空剪贴板历史失败", error);
+    return false;
   }
 }
 
