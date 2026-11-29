@@ -42,6 +42,7 @@ pub fn run() {
             commands::end_text_input,
             commands::commit_collapse,
             commands::expand_now,
+            commands::window_state,
             commands::toggle_expanded,
             commands::set_panel_height,
             commands::set_compact_width,

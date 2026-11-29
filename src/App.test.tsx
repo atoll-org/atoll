@@ -190,6 +190,22 @@ describe("App", () => {
     expect(mocks.invoke).not.toHaveBeenCalledWith("end_text_input");
   });
 
+  it("收起动画还没播完又展开，重新播展开而不是卡在收起", async () => {
+    const { panel } = await mountAndExpand();
+
+    act(() => {
+      mocks.handler?.({ payload: "collapsed" });
+    });
+    await waitFor(() => expect(panel.className).toContain("panel--closing"));
+
+    act(() => {
+      mocks.handler?.({ payload: "expanded" });
+    });
+
+    // 停在 closing / closed 会让机器与界面彻底脱钩：窗口是面板尺寸，面板却不出现
+    await waitFor(() => expect(panel.className).toContain("panel--opening"));
+  });
+
   it("齿轮请求打开独立的设置窗口，而不是在面板里切页", async () => {
     await mountAndExpand();
 

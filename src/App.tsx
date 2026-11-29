@@ -39,7 +39,11 @@ function App() {
 
   useEffect(() => {
     if (windowState === "expanded") {
-      setPhase((current) => (current === "closed" ? "opening" : current));
+      // 收起动画还没播完又展开时必须重新播展开。否则相位停在 closing → closed，
+      // 而机器已经是 Expanded，两边再也对不上：窗口撑到面板尺寸，面板却不出现。
+      setPhase((current) =>
+        current === "opening" || current === "open" ? current : "opening",
+      );
     } else if (windowState === "collapsed") {
       setPhase((current) =>
         current === "opening" || current === "open" ? "closing" : current,

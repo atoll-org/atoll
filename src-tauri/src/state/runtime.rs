@@ -15,7 +15,7 @@ use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, GetWindowRect};
 use super::{Frame, Machine, State};
 use crate::geom::{Point, Rect};
 use crate::platform::apply_state;
-use crate::platform::geometry::{DEFAULT_CONTENT_WIDTH, SHADOW_OVERFLOW};
+use crate::platform::geometry::{DEFAULT_CONTENT_WIDTH, SHADOW_OVERFLOW, compact_window_size};
 
 /// 轮询间隔。50ms 足够让 400ms 的悬停阈值误差不超过一个周期，
 /// 又不至于让常驻进程产生可测量的 CPU 占用。
@@ -169,6 +169,10 @@ fn react(app: &AppHandle, previous: State, next: State) {
             if previous == State::Expanded {
                 // 收起要播 180ms 动画（PRD §3.5），窗口保持原尺寸等前端回调 commit_collapse
                 let _ = app.emit(STATE_EVENT, next);
+                // 兜底：那条回调是「窗口缩回胶囊」的唯一信号，丢了（动画事件丢失、
+                // 面板重挂载、IPC 卡住）窗口就会停在面板尺寸上——胶囊被拉成面板一样宽。
+                // 过了动画时长再核对一次状态，还收着就直接收回去。
+                schedule_collapse_settle(app.clone());
             }
             // 从 Near 退回时窗口尺寸本来就没变，不需要任何动作
         }
@@ -191,6 +195,48 @@ fn resize_expanded(app: &AppHandle) {
     if let Err(err) = apply_state(&window, State::Expanded, height, width) {
         eprintln!("展开窗口失败：{err}");
     }
+}
+
+/// 收起动画播完后多久核对窗口尺寸。
+///
+/// 前端收起动画是 180ms，正常路径在 `animationend` 时就会回调 `commit_collapse`；
+/// 这里只是兜底，所以留足余量，晚一点收也比永远收不回去好。
+const COLLAPSE_SETTLE: Duration = Duration::from_millis(400);
+
+/// 迟到的兜底核对：仍然收着、且窗口还比胶囊大，就自己缩回去。
+fn schedule_collapse_settle(app: AppHandle) {
+    thread::spawn(move || {
+        thread::sleep(COLLAPSE_SETTLE);
+
+        let handle = app.state::<StateHandle>();
+        // 这期间又展开了：展开路径自己会定尺寸，这里不要插手
+        if handle.current() != State::Collapsed {
+            return;
+        }
+        let width = handle.compact_width();
+        let Some(window) = app.get_webview_window("main") else {
+            return;
+        };
+        if is_compact_size(&window, width) {
+            // 正常路径已经收好，什么都不用做
+            return;
+        }
+        if let Err(err) = apply_state(&window, State::Collapsed, 0.0, width) {
+            eprintln!("兜底收起窗口失败：{err}");
+        }
+    });
+}
+
+/// 窗口当前是否已经是该内容宽度对应的胶囊尺寸。
+fn is_compact_size(window: &tauri::WebviewWindow, content_width: f64) -> bool {
+    let (target_w, target_h) = compact_window_size(content_width);
+    let Ok(size) = window.inner_size() else {
+        return false;
+    };
+    let scale = window.scale_factor().unwrap_or(1.0);
+    // 半像素容差：高 DPI 下逻辑尺寸换算回物理像素会有取整误差
+    (size.width as f64 / scale - target_w).abs() < 1.0
+        && (size.height as f64 / scale - target_h).abs() < 1.0
 }
 
 fn cursor_logical(scale: f64) -> Option<Point> {

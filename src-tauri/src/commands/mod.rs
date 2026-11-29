@@ -68,6 +68,16 @@ pub fn expand_now(handle: TauriState<'_, StateHandle>) {
     handle.expand_now();
 }
 
+/// 当前窗口状态。
+///
+/// 前端挂载时先问一次，不能假设「刚启动一定是收起」：WebView 重新加载
+/// （开发时每次热更新都会）时机器可能正处在展开态，只订阅事件的前端会永远
+/// 停在收起——窗口是面板尺寸，面板却不渲染，胶囊被拉得和面板一样宽。
+#[tauri::command]
+pub fn window_state(handle: TauriState<'_, StateHandle>) -> State {
+    handle.current()
+}
+
 /// 全局快捷键 Ctrl+Shift+M：展开与收起切换。
 #[tauri::command]
 pub fn toggle_expanded(handle: TauriState<'_, StateHandle>) {
