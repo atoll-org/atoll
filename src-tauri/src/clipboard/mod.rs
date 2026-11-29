@@ -7,7 +7,7 @@ pub use history::ClipItem;
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant};
 
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -135,7 +135,7 @@ fn record(shared: &Arc<Mutex<Shared>>, app: &AppHandle, text: String) {
         return;
     }
 
-    match guard.history.push(text, now_ms()) {
+    match guard.history.push(text, crate::time::now_ms()) {
         PushOutcome::Added => {}
         PushOutcome::Duplicate | PushOutcome::Ignored => return,
     }
@@ -147,14 +147,6 @@ fn record(shared: &Arc<Mutex<Shared>>, app: &AppHandle, text: String) {
     drop(guard);
 
     let _ = app.emit(CLIPBOARD_EVENT, &items);
-}
-
-/// 当前时刻（Unix 毫秒）。相对时间由前端算，这里只给基准。
-fn now_ms() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_millis() as i64)
-        .unwrap_or(0)
 }
 
 #[cfg(test)]

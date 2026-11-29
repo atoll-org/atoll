@@ -129,31 +129,14 @@ pub fn store_path(app_data_dir: &Path) -> PathBuf {
     app_data_dir.join("clipboard.json")
 }
 
-/// 读取历史文件。文件不存在、损坏、格式不符都按空历史处理——
-/// 剪贴板记录丢了可以再复制一次，为它阻塞启动不值得。
+/// 读取历史文件。缺失或损坏都按空历史处理（见 `crate::persist::load`）。
 pub fn load(path: &Path) -> Vec<ClipItem> {
-    let Ok(text) = std::fs::read_to_string(path) else {
-        return Vec::new();
-    };
-    serde_json::from_str::<Vec<ClipItem>>(&text).unwrap_or_else(|err| {
-        eprintln!("剪贴板历史解析失败，按空历史处理：{err}");
-        Vec::new()
-    })
+    crate::persist::load(path)
 }
 
 /// 写入历史文件。
-///
-/// 先写临时文件再改名：直接覆盖时如果进程被结束，会留下一个截断的 JSON，
-/// 下次启动就悄悄丢掉全部历史。
 pub fn save(path: &Path, items: &[ClipItem]) -> std::io::Result<()> {
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
-    let json = serde_json::to_string(items).map_err(std::io::Error::other)?;
-
-    let temp = path.with_extension("json.tmp");
-    std::fs::write(&temp, json)?;
-    std::fs::rename(&temp, path)
+    crate::persist::save(path, items)
 }
 
 #[cfg(test)]

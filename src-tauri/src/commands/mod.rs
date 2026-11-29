@@ -10,6 +10,7 @@ use crate::platform::focus::FocusLease;
 use crate::platform::{apply_state, geometry};
 use crate::state::State;
 use crate::state::runtime::StateHandle;
+use crate::todo::{TodoHandle, TodoItem};
 
 /// 进入文本输入态：允许窗口被激活，并接管前台以接收键盘输入。
 #[tauri::command]
@@ -145,4 +146,26 @@ pub fn clipboard_copy(handle: TauriState<'_, ClipboardHandle>, id: u64) -> bool 
 pub fn clipboard_clear(app: AppHandle, handle: TauriState<'_, ClipboardHandle>) {
     handle.clear();
     let _ = app.emit(crate::clipboard::CLIPBOARD_EVENT, handle.items());
+}
+
+/// 首帧待办列表：前端挂载时读一次，之后靠 `atoll://todo` 事件增量更新。
+#[tauri::command]
+pub fn todo_items(handle: TauriState<'_, TodoHandle>) -> Vec<TodoItem> {
+    handle.items()
+}
+
+/// 新增待办。空白与超长文本由模型层拒绝，这里不做二次校验。
+#[tauri::command]
+pub fn todo_add(handle: TauriState<'_, TodoHandle>, text: String) {
+    handle.add(&text);
+}
+
+#[tauri::command]
+pub fn todo_toggle(handle: TauriState<'_, TodoHandle>, id: u64) {
+    handle.toggle(id);
+}
+
+#[tauri::command]
+pub fn todo_remove(handle: TauriState<'_, TodoHandle>, id: u64) {
+    handle.remove(id);
 }

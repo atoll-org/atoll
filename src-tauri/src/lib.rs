@@ -5,8 +5,11 @@ pub mod clipboard;
 mod commands;
 pub mod geom;
 pub mod media;
+pub mod persist;
 mod platform;
 pub mod state;
+pub mod time;
+pub mod todo;
 
 use platform::focus::FocusLease;
 
@@ -39,7 +42,11 @@ pub fn run() {
             commands::media_control,
             commands::clipboard_items,
             commands::clipboard_copy,
-            commands::clipboard_clear
+            commands::clipboard_clear,
+            commands::todo_items,
+            commands::todo_add,
+            commands::todo_toggle,
+            commands::todo_remove
         ])
         .setup(|app| {
             let window = app
@@ -51,6 +58,7 @@ pub fn run() {
             app.manage(state::runtime::StateHandle::spawn(app.handle()));
             app.manage(media::MediaHandle::spawn(app.handle()));
             app.manage(clipboard::ClipboardHandle::spawn(app.handle()));
+            app.manage(todo::TodoHandle::spawn(app.handle()));
 
             let (modifiers, code) = TOGGLE_SHORTCUT;
             // 快捷键注册失败不能让整个外壳起不来：另一个实例占着组合键、
