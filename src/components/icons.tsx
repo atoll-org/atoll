@@ -22,6 +22,28 @@ export function MediaIcon({ className, size = 14 }: IconProps) {
   );
 }
 
+/** 返回：左向角标。设置页的栈式导航用它回上一层（PRD §7.6）。 */
+export function BackIcon({ className, size = 14 }: IconProps) {
+  return (
+    <svg
+      className={className}
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M10.2 3.4L5.6 8l4.6 4.6"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 /** 设置入口：圆形加八向齿。 */
 export function SettingsIcon({ className, size = 16 }: IconProps) {
   return (

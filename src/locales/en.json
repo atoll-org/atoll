@@ -32,5 +32,25 @@
     "remove": "Delete",
     "summary": "{{count}} pending",
     "allDone": "All done"
+  },
+  "settings": {
+    "title": "Settings",
+    "back": "Back",
+    "language": "Language",
+    "languageZh": "简体中文",
+    "languageEn": "English",
+    "autostart": "Launch at login",
+    "autoUpdate": "Check for updates automatically",
+    "clearClipboard": "Clear clipboard history",
+    "clear": "Clear",
+    "clearConfirm": "Clear now",
+    "cancel": "Cancel",
+    "about": "About",
+    "repository": "GitHub",
+    "license": "MIT",
+    "clipboardNote": "History includes every text you have copied. Clearing cannot be undone.",
+    "autostartFailed": "Could not change the startup entry. It may be blocked by system policy.",
+    "clearFailed": "Clearing failed, the history is still there.",
+    "openFailed": "Could not open the browser."
   }
 }

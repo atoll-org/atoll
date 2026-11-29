@@ -32,5 +32,25 @@
     "remove": "删除",
     "summary": "{{count}} 项待办",
     "allDone": "全部完成"
+  },
+  "settings": {
+    "title": "设置",
+    "back": "返回",
+    "language": "语言",
+    "languageZh": "简体中文",
+    "languageEn": "English",
+    "autostart": "开机自启",
+    "autoUpdate": "自动检查更新",
+    "clearClipboard": "清空剪贴板历史",
+    "clear": "清空",
+    "clearConfirm": "确认清空",
+    "cancel": "取消",
+    "about": "关于",
+    "repository": "GitHub",
+    "license": "MIT",
+    "clipboardNote": "历史记录包含所有复制过的文本，清空后不可恢复。",
+    "autostartFailed": "开机自启设置失败，可能被系统策略拦截。",
+    "clearFailed": "清空失败，剪贴板历史仍保留。",
+    "openFailed": "无法打开浏览器。"
   }
 }

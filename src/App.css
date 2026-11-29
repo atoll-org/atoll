@@ -22,6 +22,16 @@ body {
   padding: 0 6px 6px;
 }
 
+/*
+ * 键盘焦点环（PRD §7.8）：2px 偏移 1px。
+ * 用 :where() 把优先级压到最低，任何组件自己的规则都能覆盖它；
+ * 设置页在场时 `--accent-settings` 生效，其余位置回落到次要文字色。
+ */
+:where(button, a, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent-settings, var(--text-secondary));
+  outline-offset: 1px;
+}
+
 .stage {
   position: relative;
   height: 100%;
@@ -427,23 +437,27 @@ body {
 }
 
 .clipboard::-webkit-scrollbar,
-.todo__list::-webkit-scrollbar {
+.todo__list::-webkit-scrollbar,
+.settings__list::-webkit-scrollbar {
   width: 4px;
 }
 
 .clipboard::-webkit-scrollbar-track,
-.todo__list::-webkit-scrollbar-track {
+.todo__list::-webkit-scrollbar-track,
+.settings__list::-webkit-scrollbar-track {
   background: transparent;
 }
 
 .clipboard::-webkit-scrollbar-thumb,
-.todo__list::-webkit-scrollbar-thumb {
+.todo__list::-webkit-scrollbar-thumb,
+.settings__list::-webkit-scrollbar-thumb {
   border-radius: 2px;
   background: var(--line);
 }
 
 .clipboard::-webkit-scrollbar-thumb:hover,
-.todo__list::-webkit-scrollbar-thumb:hover {
+.todo__list::-webkit-scrollbar-thumb:hover,
+.settings__list::-webkit-scrollbar-thumb:hover {
   background: var(--text-tertiary);
 }
 
@@ -657,4 +671,229 @@ body {
 
 .todo__delete:hover {
   color: var(--danger);
+}
+
+/* ---------- 设置页 ---------- */
+
+.panel__back {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    background-color 150ms ease-in-out,
+    color 150ms ease-in-out;
+}
+
+.panel__back:hover {
+  background: var(--bg-raised);
+  color: var(--text-primary);
+}
+
+.panel__title {
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.settings__list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+/*
+ * 行高 44px 且行间 1px 分割线（PRD §7.6）。分割线用 inset 阴影而不是 border：
+ * 加边框会把每行撑到 45px，六行下来高度和 PRD 的账对不上。
+ */
+.settings__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 44px;
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+
+.settings__row:last-child {
+  box-shadow: none;
+}
+
+.settings__label {
+  color: var(--text-primary);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.settings__about {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.settings__value {
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.settings__link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  line-height: 14px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  transition: color 180ms ease-out;
+}
+
+.settings__link:hover {
+  color: var(--text-primary);
+}
+
+.settings__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.settings__button {
+  height: 24px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--bg-raised);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 180ms ease-out,
+    color 180ms ease-out;
+}
+
+.settings__button:hover {
+  background: var(--line);
+}
+
+.settings__button--danger {
+  color: var(--danger);
+}
+
+.settings__note {
+  flex: none;
+  margin: 8px 0 0;
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.settings__note--danger {
+  color: var(--danger);
+}
+
+/* ---------- 开关（PRD §7.6） ---------- */
+
+.toggle {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: var(--line);
+  cursor: pointer;
+  transition: background-color 150ms ease-in-out;
+}
+
+.toggle--on {
+  background: var(--accent-settings, var(--accent-media));
+}
+
+.toggle:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+/*
+ * 圆点用 left 定位，不用 translate：绝对定位元素的 translate 依赖静态位置，
+ * 在 <button> 默认的 text-align: center 下会先算到轨道中间再溢出（PRD §7.6）。
+ */
+.toggle__knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: left 150ms ease-in-out;
+}
+
+.toggle--on .toggle__knob {
+  left: 18px;
+}
+
+/* ---------- 分段控件（PRD §7.6） ---------- */
+
+.segmented {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  height: 28px;
+  padding: 2px;
+  box-sizing: border-box;
+  border-radius: 7px;
+  background: var(--bg-raised);
+}
+
+.segmented__item {
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease-in-out,
+    border-color 150ms ease-in-out,
+    color 150ms ease-in-out;
+}
+
+.segmented__item--active {
+  border-color: var(--line);
+  background: var(--bg-surface);
+  color: var(--text-primary);
 }
