@@ -16,9 +16,19 @@ const MEASURE_DEBOUNCE_MS = 80;
  *
  * 返回的 ref 要挂在 `.capsule__content` 上：它是 `max-content`，
  * 宽度只由内容决定，不受窗口宽度影响，所以「量宽 → 改窗宽 → 再量」不会来回震荡。
+ *
+ * @param onMeasure 量到新宽度时的回调（宿主拿它当变形动画的起点）。可以每次渲染
+ *   传新的函数：内部用 ref 转发，不会重建观察器。
  */
-export function useCompactWidth<T extends HTMLElement>() {
+export function useCompactWidth<T extends HTMLElement>(
+  onMeasure?: (width: number) => void,
+) {
   const ref = useRef<T | null>(null);
+  // 转发到 ref 里，避免调用方传内联函数时把观察器拆了重建
+  const reportRef = useRef(onMeasure);
+  useEffect(() => {
+    reportRef.current = onMeasure;
+  }, [onMeasure]);
 
   useEffect(() => {
     const element = ref.current;
@@ -38,6 +48,7 @@ export function useCompactWidth<T extends HTMLElement>() {
         return;
       }
       sent = width;
+      reportRef.current?.(width);
       void invoke("set_compact_width", { width });
     };
 

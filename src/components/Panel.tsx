@@ -2,11 +2,17 @@ import type { AnimationEvent, CSSProperties } from "react";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useClock } from "../hooks/useClock";
 import { ANIMATION_FALLBACK_MARGIN_MS, COLLAPSE_MS, EXPAND_MS } from "../lib/motion";
+import {
+  CAPSULE_HEIGHT,
+  PANEL_WIDTH,
+  panelTotalHeight,
+} from "../lib/panelGeometry";
+import { formatClock } from "../lib/time";
 import { createModuleApi, ModuleProvider } from "../modules/context";
 import { localizedName, type ModuleDefinition } from "../modules/types";
-import { BackIcon, SettingsIcon } from "./icons";
-import { SettingsPanel } from "./SettingsPanel";
+import { BackIcon, ForwardIcon, SettingsIcon } from "./icons";
 
 export type PanelPhase = "opening" | "open" | "closing";
 
@@ -14,34 +20,37 @@ type Props = {
   modules: readonly ModuleDefinition[];
   activeId: string;
   onSelect: (id: string) => void;
+  /** 左右箭头：-1 上一个模块，+1 下一个。 */
+  onStep: (delta: number) => void;
   phase: PanelPhase;
   onAnimationEnd: () => void;
   /** 模块请求的高度，已由能力代理钳在它自己的声明范围内。 */
   onResize: (height: number) => void;
-  /** 是否停在设置页（面板内的栈式导航，PRD §7.6）。 */
-  settingsOpen: boolean;
   onOpenSettings: () => void;
-  onCloseSettings: () => void;
+  /** 胶囊当前宽度，用来算变形起始的横向比例。 */
+  compactWidth: number;
 };
 
 /**
- * 展开面板。
+ * 展开面板（PRD §7.5）。
  *
- * 完全由注册表驱动：模块列表、图标、名称、强调色、内容组件都来自 props，
- * 加一个模块不需要改这里（PRD §5.2 的验收标准）。
+ * 结构分三层：顶部信息栏（日期、时间、设置）、内容区（模块自身 + 左右切换箭头）、
+ * 底部圆点。信息栏与圆点固定不动，只有内容区随模块高度变化——切换模块时窗口
+ * 高度瞬时到位，内容交叉淡入，视线不会跟着整个面板跳。
  */
 export function Panel({
   modules,
   activeId,
   onSelect,
+  onStep,
   phase,
   onAnimationEnd,
   onResize,
-  settingsOpen,
   onOpenSettings,
-  onCloseSettings,
+  compactWidth,
 }: Props) {
   const { t, i18n } = useTranslation();
+  const now = useClock();
   const firedRef = useRef(false);
 
   const active = modules.find((module) => module.id === activeId) ?? modules[0];
@@ -49,6 +58,18 @@ export function Panel({
     () => (active ? createModuleApi(active, onResize) : null),
     [active, onResize],
   );
+
+  const date = useMemo(() => {
+    const language = i18n.language;
+    const day = new Intl.DateTimeFormat(language, {
+      month: "short",
+      day: "numeric",
+    }).format(now);
+    const weekday = new Intl.DateTimeFormat(language, {
+      weekday: "short",
+    }).format(now);
+    return `${day} ${weekday}`;
+  }, [now, i18n.language]);
 
   useEffect(() => {
     firedRef.current = false;
@@ -75,7 +96,7 @@ export function Panel({
   }, [phase, finish]);
 
   const handleAnimationEnd = (event: AnimationEvent<HTMLDivElement>) => {
-    // 内容淡入也是动画，事件会冒泡上来；只认面板本体的高度动画
+    // 内容淡入也是动画，事件会冒泡上来；只认面板本体的变形动画
     if (event.target !== event.currentTarget) {
       return;
     }
@@ -87,10 +108,16 @@ export function Panel({
   }
 
   const ActiveComponent = active.component;
+  const totalHeight = panelTotalHeight(active.expandedHeight);
 
-  // 时长由 TS 常量注入，CSS 不再重复写死同一组数字
+  // 起始比例就是胶囊的矩形：宽按胶囊实测宽度、高按胶囊高度，
+  // 两个轴用同一条缓动同时走到 1，避免「先拉宽再拉高」的割裂感（PRD §3.5）。
+  // 首帧还没量到宽度（compactWidth 为 0）时退回 1：从零宽长出来会像一条线。
+  const morphX = compactWidth > 0 ? Math.min(compactWidth / PANEL_WIDTH, 1) : 1;
   const style = {
     "--duration-panel": `${phase === "closing" ? COLLAPSE_MS : EXPAND_MS}ms`,
+    "--morph-x": String(morphX),
+    "--morph-y": String(Math.min(CAPSULE_HEIGHT / totalHeight, 1)),
   } as CSSProperties;
 
   return (
@@ -99,64 +126,65 @@ export function Panel({
       style={style}
       onAnimationEnd={handleAnimationEnd}
     >
-      <div className="panel__tabs">
-        {settingsOpen ? (
-          <>
-            <button
-              type="button"
-              className="panel__back"
-              aria-label={t("settings.back")}
-              onClick={onCloseSettings}
-            >
-              <BackIcon size={14} />
-            </button>
-            <span className="panel__title">{t("settings.title")}</span>
-          </>
-        ) : (
-          <>
-            {modules.map((module) => {
-              const selected = module.id === active.id;
-              const Icon = module.icon;
-              return (
-                <button
-                  key={module.id}
-                  type="button"
-                  className={`panel__tab${selected ? " panel__tab--active" : ""}`}
-                  style={
-                    selected ? { color: `var(${module.accent})` } : undefined
-                  }
-                  aria-pressed={selected}
-                  onClick={() => onSelect(module.id)}
-                >
-                  <Icon size={14} />
-                  <span>{localizedName(module.name, i18n.language)}</span>
-                </button>
-              );
-            })}
-
-            <button
-              type="button"
-              className="panel__settings"
-              aria-label={t("tab.settings")}
-              onClick={onOpenSettings}
-            >
-              <SettingsIcon size={16} />
-            </button>
-          </>
-        )}
+      <div className="panel__header">
+        {/* 日期与时间作为一组居中：拆成两个网格项会被 auto 列宽推成左右两半 */}
+        <span className="panel__clockGroup">
+          <span className="panel__date">{date}</span>
+          <span className="panel__clock">{formatClock(now)}</span>
+        </span>
+        <button
+          type="button"
+          className="panel__settings"
+          aria-label={t("settings.open")}
+          onClick={onOpenSettings}
+        >
+          <SettingsIcon size={16} />
+        </button>
       </div>
 
-      <div className="panel__content">
-        {/* key 变化即重新挂载，触发一次淡入；高度已被 Rust 瞬切（PRD §5.4） */}
-        <div key={settingsOpen ? "settings" : active.id} className="panel__layer">
-          {settingsOpen ? (
-            <SettingsPanel accent={active.accent} />
-          ) : (
+      <div className="panel__stage">
+        <button
+          type="button"
+          className="panel__arrow panel__arrow--prev"
+          aria-label={t("nav.previousModule")}
+          onClick={() => onStep(-1)}
+        >
+          <BackIcon size={15} />
+        </button>
+
+        <div className="panel__content">
+          {/* key 变化即重新挂载，触发一次交叉淡入；高度已被 Rust 瞬切（PRD §5.4） */}
+          <div key={active.id} className="panel__layer">
             <ModuleProvider value={api}>
               <ActiveComponent />
             </ModuleProvider>
-          )}
+          </div>
         </div>
+
+        <button
+          type="button"
+          className="panel__arrow panel__arrow--next"
+          aria-label={t("nav.nextModule")}
+          onClick={() => onStep(1)}
+        >
+          <ForwardIcon size={15} />
+        </button>
+      </div>
+
+      <div className="panel__dots">
+        {modules.map((module) => {
+          const selected = module.id === active.id;
+          return (
+            <button
+              key={module.id}
+              type="button"
+              className={`panel__dot${selected ? " panel__dot--active" : ""}`}
+              aria-label={localizedName(module.name, i18n.language)}
+              aria-current={selected}
+              onClick={() => onSelect(module.id)}
+            />
+          );
+        })}
       </div>
     </div>
   );

@@ -45,11 +45,11 @@ const helloModule: ModuleDefinition = {
 
 const modules = [...REGISTRY, helloModule];
 
-/** 与模块无关的宿主 props：设置页开关由宿主管，示例模块不关心。 */
+/** 与模块无关的宿主 props：设置入口与左右切换由宿主管，示例模块不关心。 */
 const hostProps = {
-  settingsOpen: false,
+  onStep: () => {},
   onOpenSettings: () => {},
-  onCloseSettings: () => {},
+  compactWidth: 200,
 };
 
 describe("Hello World 验收", () => {
@@ -57,7 +57,7 @@ describe("Hello World 验收", () => {
     expect(validateModules(modules)).toEqual([]);
   });
 
-  it("面板按注册表渲染新模块的 tab 与内容，宿主无需改动", () => {
+  it("面板按注册表渲染新模块的圆点与内容，宿主无需改动", () => {
     render(
       <Panel
         modules={modules}
@@ -70,7 +70,7 @@ describe("Hello World 验收", () => {
       />,
     );
 
-    expect(screen.getByText("Hello")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Hello" })).toBeInTheDocument();
     expect(screen.getByText("Hello World")).toBeInTheDocument();
   });
 

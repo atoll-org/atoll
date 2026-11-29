@@ -4,10 +4,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import "./App.css";
 import { Capsule } from "./components/Capsule";
 import { Panel } from "./components/Panel";
-import { SETTINGS_PANEL_HEIGHT } from "./components/SettingsPanel";
 import { useTextInputFocus } from "./hooks/useTextInputFocus";
 import { useWindowState } from "./hooks/useWindowState";
 import { REGISTRY } from "./modules/registry";
+import { useSettings } from "./lib/settingsStore";
 
 /**
  * 面板的四段相位。
@@ -19,10 +19,12 @@ type Phase = "closed" | "opening" | "open" | "closing";
 
 function App() {
   const windowState = useWindowState();
+  const settings = useSettings();
   const [phase, setPhase] = useState<Phase>("closed");
   // 激活模块只在会话内记忆，跨会话恢复留到后续版本（PRD §5.4）
   const [activeId, setActiveId] = useState(REGISTRY[0].id);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  // 胶囊实测宽度：面板变形动画的起点要用它算横向比例
+  const [compactWidth, setCompactWidth] = useState(0);
 
   // 动画结束回调必须稳定，用 ref 读最新相位，而不是把 phase 放进依赖里
   // 让回调每次渲染都重建（AGENTS 坑 #9）。
@@ -52,65 +54,68 @@ function App() {
     }
   }, []);
 
-  // 高度变化的唯一出口：模块请求与 tab 切换都走这里
+  // 高度变化的唯一出口：模块请求与切换都走这里
   const applyHeight = useCallback((height: number) => {
     void invoke("set_panel_height", { height });
   }, []);
 
-  const handleSelect = useCallback(
+  const selectModule = useCallback(
     (id: string) => {
       setActiveId(id);
       const target = REGISTRY.find((module) => module.id === id);
       if (target) {
-        // 切 tab 时窗口高度瞬时切到目标模块的声明高度，内容交叉淡入（PRD §5.4）
+        // 切模块时窗口高度瞬时切到目标模块的声明高度，内容交叉淡入（PRD §5.4）
         applyHeight(target.expandedHeight);
       }
     },
     [applyHeight],
   );
 
-  // 胶囊显示的是激活模块的摘要，切 tab 时跟着换
+  // 左右箭头：循环切换，到头回到另一端
+  const stepModule = useCallback(
+    (delta: number) => {
+      const current = REGISTRY.findIndex((module) => module.id === activeId);
+      const next =
+        REGISTRY[(current + delta + REGISTRY.length) % REGISTRY.length];
+      selectModule(next.id);
+    },
+    [activeId, selectModule],
+  );
+
+  const openSettings = useCallback(() => {
+    void invoke("open_settings");
+  }, []);
+
+  const measureCompact = useCallback((width: number) => {
+    setCompactWidth(width);
+  }, []);
+
+  // 关闭动画时把标记挂到根上，CSS 统一停用过渡（PRD §7.7 的无障碍出口）
+  useEffect(() => {
+    document.documentElement.dataset.motion = settings.animations ? "on" : "off";
+  }, [settings.animations]);
+
+  // 胶囊显示的是激活模块的摘要，切模块时跟着换
   const active =
     REGISTRY.find((module) => module.id === activeId) ?? REGISTRY[0];
-
-  // 设置页是面板内的栈式导航，窗口尺寸只跟着高度走（PRD §7.6）
-  const openSettings = useCallback(() => {
-    setSettingsOpen(true);
-    applyHeight(SETTINGS_PANEL_HEIGHT);
-  }, [applyHeight]);
-
-  const closeSettings = useCallback(() => {
-    setSettingsOpen(false);
-    applyHeight(active.expandedHeight);
-  }, [active.expandedHeight, applyHeight]);
-
-  // 收起时退回模块视图，否则下次展开会停在一个 320px 高的设置页上
-  useEffect(() => {
-    if (windowState !== "collapsed" || !settingsOpen) {
-      return;
-    }
-    setSettingsOpen(false);
-    // 此时窗口已收起，只更新记录；下次展开直接按模块高度
-    applyHeight(active.expandedHeight);
-  }, [windowState, settingsOpen, active.expandedHeight, applyHeight]);
 
   // 待办输入框要真焦点，窗口平时不可激活；换模块或收起时释放（PRD §3.4）
   useTextInputFocus(activeId, phase !== "closed");
 
   return (
     <div className="stage">
-      <Capsule module={active} />
+      <Capsule module={active} onMeasure={measureCompact} />
       {phase !== "closed" && (
         <Panel
           modules={REGISTRY}
           activeId={activeId}
-          onSelect={handleSelect}
+          onSelect={selectModule}
+          onStep={stepModule}
           phase={phase}
           onAnimationEnd={handlePanelAnimationEnd}
           onResize={applyHeight}
-          settingsOpen={settingsOpen}
           onOpenSettings={openSettings}
-          onCloseSettings={closeSettings}
+          compactWidth={compactWidth}
         />
       )}
     </div>

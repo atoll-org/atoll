@@ -15,8 +15,16 @@ import {
   COLLAPSE_MS,
   EXPAND_MS,
 } from "../lib/motion";
+import {
+  CAPSULE_HEIGHT,
+  PANEL_WIDTH,
+  panelTotalHeight,
+} from "../lib/panelGeometry";
 import { REGISTRY } from "../modules/registry";
 import { Panel, type PanelPhase } from "./Panel";
+
+const MEDIA_HEIGHT =
+  REGISTRY.find((module) => module.id === "media")?.expandedHeight ?? 0;
 
 function renderPanel(phase: PanelPhase, overrides: Record<string, unknown> = {}) {
   return render(
@@ -24,12 +32,12 @@ function renderPanel(phase: PanelPhase, overrides: Record<string, unknown> = {})
       modules={REGISTRY}
       activeId="media"
       onSelect={() => {}}
+      onStep={() => {}}
       phase={phase}
       onAnimationEnd={() => {}}
       onResize={() => {}}
-      settingsOpen={false}
       onOpenSettings={() => {}}
-      onCloseSettings={() => {}}
+      compactWidth={200}
       {...overrides}
     />,
   );
@@ -44,59 +52,128 @@ describe("Panel", () => {
     vi.useRealTimers();
   });
 
-  it("按注册表渲染 tab 与激活模块内容", () => {
+  it("渲染激活模块的内容", () => {
     renderPanel("open");
 
-    expect(screen.getByText("Media")).toBeInTheDocument();
     expect(screen.getByText("No media playing")).toBeInTheDocument();
   });
 
-  it("设置按钮带无障碍名称", () => {
-    renderPanel("open");
+  it("顶部信息栏显示日期与时钟", () => {
+    const { container } = renderPanel("open");
 
-    expect(screen.getByRole("button", { name: "Settings" })).toBeInTheDocument();
+    // 日期与时间都交给 Intl / formatClock，不在这里重复它们的格式
+    expect(container.querySelector(".panel__date")?.textContent).not.toBe("");
+    expect(container.querySelector(".panel__clock")?.textContent).toMatch(
+      /^\d{2}:\d{2}$/,
+    );
   });
 
-  it("点 tab 把模块 id 交给宿主", () => {
-    const onSelect = vi.fn();
-    renderPanel("open", { onSelect });
-
-    fireEvent.click(screen.getByText("Media"));
-
-    expect(onSelect).toHaveBeenCalledWith("media");
-  });
-
-  it("点齿轮请求进入设置页", () => {
+  it("齿轮带无障碍名称并请求打开设置窗口", () => {
     const onOpenSettings = vi.fn();
     renderPanel("open", { onOpenSettings });
 
-    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open settings" }));
 
     expect(onOpenSettings).toHaveBeenCalledTimes(1);
   });
 
-  it("设置页顶掉 tab 栏，只剩返回按钮与标题", () => {
-    renderPanel("open", { settingsOpen: true });
+  it("每个模块一个圆点，当前模块被标出", () => {
+    renderPanel("open");
 
-    expect(screen.queryByText("Media")).toBeNull();
-    expect(screen.getByText("Settings")).toHaveClass("panel__title");
-    expect(screen.getByRole("button", { name: "Back" })).toBeInTheDocument();
+    const dots = REGISTRY.map((module) =>
+      screen.getByRole("button", { name: module.name.en }),
+    );
+    expect(dots).toHaveLength(REGISTRY.length);
+    expect(screen.getByRole("button", { name: "Media" })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "To-do" })).toHaveAttribute(
+      "aria-current",
+      "false",
+    );
   });
 
-  it("设置页里不再渲染模块内容", () => {
-    renderPanel("open", { settingsOpen: true });
+  it("点圆点把模块 id 交给宿主", () => {
+    const onSelect = vi.fn();
+    renderPanel("open", { onSelect });
 
-    expect(screen.queryByText("No media playing")).toBeNull();
-    expect(screen.getByText("Launch at login")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Clipboard" }));
+
+    expect(onSelect).toHaveBeenCalledWith("clipboard");
   });
 
-  it("点返回请求退出设置页", () => {
-    const onCloseSettings = vi.fn();
-    renderPanel("open", { settingsOpen: true, onCloseSettings });
+  it("左右箭头分别请求前一个与后一个", () => {
+    const onStep = vi.fn();
+    renderPanel("open", { onStep });
 
-    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    fireEvent.click(screen.getByRole("button", { name: "Previous module" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next module" }));
 
-    expect(onCloseSettings).toHaveBeenCalledTimes(1);
+    expect(onStep.mock.calls).toEqual([[-1], [1]]);
+  });
+
+  it("横向变形起点取胶囊实测宽度与面板宽度之比", () => {
+    const { container } = renderPanel("open", { compactWidth: 228 });
+
+    const style = (container.querySelector(".panel") as HTMLElement).style;
+    expect(
+      Number(style.getPropertyValue("--morph-x")),
+    ).toBeCloseTo(228 / PANEL_WIDTH, 6);
+  });
+
+  it("纵向变形起点取胶囊高度与面板总高度之比", () => {
+    const { container } = renderPanel("open");
+
+    const style = (container.querySelector(".panel") as HTMLElement).style;
+    expect(Number(style.getPropertyValue("--morph-y"))).toBeCloseTo(
+      CAPSULE_HEIGHT / panelTotalHeight(MEDIA_HEIGHT),
+      6,
+    );
+  });
+
+  it("宽度不在合理区间时比例钳在 1，不做反向缩放", () => {
+    // 首帧 compactWidth 还是 0，比例退化成 0 会让面板从一条线长出来，用 1 兜底
+    const unmeasured = renderPanel("open", { compactWidth: 0 });
+    expect(
+      Number(
+        (unmeasured.container.querySelector(".panel") as HTMLElement).style.getPropertyValue(
+          "--morph-x",
+        ),
+      ),
+    ).toBe(1);
+    unmeasured.unmount();
+
+    const overwide = renderPanel("open", { compactWidth: PANEL_WIDTH * 2 });
+    const style = (overwide.container.querySelector(".panel") as HTMLElement)
+      .style;
+
+    expect(Number(style.getPropertyValue("--morph-x"))).toBe(1);
+  });
+
+  it("展开与收起使用各自的时长变量", () => {
+    const { container, rerender } = renderPanel("opening");
+    const style = () => (container.querySelector(".panel") as HTMLElement).style;
+
+    expect(style().getPropertyValue("--duration-panel")).toBe(`${EXPAND_MS}ms`);
+
+    rerender(
+      <Panel
+        modules={REGISTRY}
+        activeId="media"
+        onSelect={() => {}}
+        onStep={() => {}}
+        phase="closing"
+        onAnimationEnd={() => {}}
+        onResize={() => {}}
+        onOpenSettings={() => {}}
+        compactWidth={200}
+      />,
+    );
+
+    expect(style().getPropertyValue("--duration-panel")).toBe(
+      `${COLLAPSE_MS}ms`,
+    );
   });
 
   it("动画事件丢失时由超时兜底完成展开", () => {
@@ -121,12 +198,12 @@ describe("Panel", () => {
         modules={REGISTRY}
         activeId="media"
         onSelect={() => {}}
+        onStep={() => {}}
         phase="closing"
         onAnimationEnd={onEnd}
         onResize={() => {}}
-        settingsOpen={false}
         onOpenSettings={() => {}}
-        onCloseSettings={() => {}}
+        compactWidth={200}
       />,
     );
     vi.advanceTimersByTime(COLLAPSE_MS + ANIMATION_FALLBACK_MARGIN_MS - 1);

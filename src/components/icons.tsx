@@ -22,7 +22,7 @@ export function MediaIcon({ className, size = 14 }: IconProps) {
   );
 }
 
-/** 返回：左向角标。设置页的栈式导航用它回上一层（PRD §7.6）。 */
+/** 返回：左向角标。模块切换的左箭头与设置页的返回共用。 */
 export function BackIcon({ className, size = 14 }: IconProps) {
   return (
     <svg
@@ -35,6 +35,28 @@ export function BackIcon({ className, size = 14 }: IconProps) {
     >
       <path
         d="M10.2 3.4L5.6 8l4.6 4.6"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** 前进：右向角标。 */
+export function ForwardIcon({ className, size = 14 }: IconProps) {
+  return (
+    <svg
+      className={className}
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M5.8 3.4L10.4 8l-4.6 4.6"
         stroke="currentColor"
         strokeWidth="1.6"
         strokeLinecap="round"

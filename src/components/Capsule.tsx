@@ -3,19 +3,29 @@ import { useMemo } from "react";
 
 import { useClock } from "../hooks/useClock";
 import { useCompactWidth } from "../hooks/useCompactWidth";
+import { useSettings } from "../lib/settingsStore";
 import { formatClock } from "../lib/time";
 import { createModuleApi, ModuleProvider } from "../modules/context";
 import type { ModuleDefinition } from "../modules/types";
 
 /**
- * 紧凑态胶囊。
+ * 紧凑态胶囊（PRD §7.4）。
  *
- * 三段式：激活模块的图标、该模块的摘要、时钟（对齐参考图的折叠常驻状态）。
- * 摘要由模块自己决定形态，`null` 表示没有可展示的内容——此时不占位也不占间距。
+ * 三段式：激活模块的图标、该模块的摘要、时钟。摘要由模块自己决定形态，
+ * `null` 表示没有可展示的内容——此时不占位也不占间距。
+ *
+ * @param onMeasure 实测宽度回调，宿主用它算面板变形动画的起始比例。
  */
-export function Capsule({ module }: { module: ModuleDefinition }) {
+export function Capsule({
+  module,
+  onMeasure,
+}: {
+  module: ModuleDefinition;
+  onMeasure?: (width: number) => void;
+}) {
   const now = useClock();
-  const contentRef = useCompactWidth<HTMLDivElement>();
+  const settings = useSettings();
+  const contentRef = useCompactWidth<HTMLDivElement>(onMeasure);
 
   const Icon = module.icon;
   const Summary = module.compactSummary;
@@ -32,7 +42,9 @@ export function Capsule({ module }: { module: ModuleDefinition }) {
         <ModuleProvider value={api}>
           <Summary />
         </ModuleProvider>
-        <span className="capsule__clock">{formatClock(now)}</span>
+        {settings.showClock && (
+          <span className="capsule__clock">{formatClock(now)}</span>
+        )}
       </div>
     </div>
   );

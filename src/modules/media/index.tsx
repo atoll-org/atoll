@@ -84,6 +84,8 @@ function MediaPanel() {
         </div>
       ) : (
         <div className="media__progress">
+          {/* 时间—进度条—总时长同一行：参考图的进度行就是这一条，不再拆两行 */}
+          <span className="media__time">{formatDuration(position)}</span>
           <div
             className="media__bar"
             role="progressbar"
@@ -93,12 +95,9 @@ function MediaPanel() {
           >
             <div className="media__fill" style={{ width: `${ratio * 100}%` }} />
           </div>
-          <div className="media__times">
-            <span>{formatDuration(position)}</span>
-            <span>
-              {snapshot.duration_ms > 0 ? formatDuration(snapshot.duration_ms) : "--:--"}
-            </span>
-          </div>
+          <span className="media__time">
+            {snapshot.duration_ms > 0 ? formatDuration(snapshot.duration_ms) : "--:--"}
+          </span>
         </div>
       )}
 

@@ -20,12 +20,17 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.invoke }));
 
 import App from "./App";
 import "./locales/i18n";
-import { SETTINGS_PANEL_HEIGHT } from "./components/SettingsPanel";
+import { resetSettingsStoreForTests } from "./lib/settingsStore";
 import { REGISTRY } from "./modules/registry";
+
+function heightOf(id: string): number {
+  return REGISTRY.find((module) => module.id === id)?.expandedHeight ?? 0;
+}
 
 describe("App", () => {
   beforeEach(() => {
     localStorage.clear();
+    resetSettingsStoreForTests();
     mocks.invoke.mockClear();
   });
 
@@ -92,10 +97,10 @@ describe("App", () => {
     expect(container.querySelector(".capsule")).not.toBeNull();
   });
 
-  /** 切到待办 tab 并拿到输入框；焦点相关的断言都以它为中心。 */
+  /** 切到待办模块并拿到输入框；焦点相关的断言都以它为中心。 */
   async function focusTodoInput() {
     const view = await mountAndExpand();
-    fireEvent.click(screen.getByText("To-do"));
+    fireEvent.click(screen.getByRole("button", { name: "To-do" }));
 
     const input = await waitFor(() => screen.getByRole("textbox"));
     act(() => input.focus());
@@ -130,7 +135,7 @@ describe("App", () => {
       expect(mocks.invoke).toHaveBeenCalledWith("begin_text_input"),
     );
 
-    fireEvent.click(screen.getByText("Clipboard"));
+    fireEvent.click(screen.getByRole("button", { name: "Next module" }));
 
     await waitFor(() =>
       expect(mocks.invoke).toHaveBeenCalledWith("end_text_input"),
@@ -185,38 +190,63 @@ describe("App", () => {
     expect(mocks.invoke).not.toHaveBeenCalledWith("end_text_input");
   });
 
-  it("进入设置页把窗口高度切到 320", async () => {
+  it("齿轮请求打开独立的设置窗口，而不是在面板里切页", async () => {
     await mountAndExpand();
 
-    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open settings" }));
 
     await waitFor(() =>
-      expect(mocks.invoke).toHaveBeenCalledWith("set_panel_height", {
-        height: SETTINGS_PANEL_HEIGHT,
-      }),
+      expect(mocks.invoke).toHaveBeenCalledWith("open_settings"),
     );
-  });
-
-  it("退出设置页恢复模块声明的高度", async () => {
-    await mountAndExpand();
-    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Back" })).toBeInTheDocument());
-
-    fireEvent.click(screen.getByRole("button", { name: "Back" }));
-
-    const media = REGISTRY.find((module) => module.id === "media");
-    await waitFor(() =>
-      expect(mocks.invoke).toHaveBeenCalledWith("set_panel_height", {
-        height: media?.expandedHeight,
-      }),
-    );
+    // 面板保持模块视图：设置是另一个窗口的事
     expect(screen.getByText("No media playing")).toBeInTheDocument();
   });
 
-  it("收起面板会退出设置页，下次展开回到模块视图", async () => {
+  it("右箭头切到下一个模块，并把窗口高度切到它的声明高度", async () => {
+    await mountAndExpand();
+
+    fireEvent.click(screen.getByRole("button", { name: "Next module" }));
+
+    await waitFor(() =>
+      expect(mocks.invoke).toHaveBeenCalledWith("set_panel_height", {
+        height: heightOf("clipboard"),
+      }),
+    );
+    expect(screen.getByText("No clipboard history")).toBeInTheDocument();
+  });
+
+  it("从第一个模块往左走回到最后一个，首尾相接", async () => {
+    await mountAndExpand();
+
+    fireEvent.click(screen.getByRole("button", { name: "Previous module" }));
+
+    const last = REGISTRY[REGISTRY.length - 1];
+    await waitFor(() =>
+      expect(mocks.invoke).toHaveBeenCalledWith("set_panel_height", {
+        height: last.expandedHeight,
+      }),
+    );
+    expect(screen.getByRole("textbox")).toBeInTheDocument();
+  });
+
+  it("点圆点直达指定模块", async () => {
+    await mountAndExpand();
+
+    fireEvent.click(screen.getByRole("button", { name: "Clipboard" }));
+
+    await waitFor(() =>
+      expect(mocks.invoke).toHaveBeenCalledWith("set_panel_height", {
+        height: heightOf("clipboard"),
+      }),
+    );
+  });
+
+  it("收起再展开后仍停在原模块", async () => {
     const { container } = await mountAndExpand();
-    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
-    await waitFor(() => expect(screen.getByText("Settings")).toHaveClass("panel__title"));
+    fireEvent.click(screen.getByRole("button", { name: "Clipboard" }));
+    await waitFor(() =>
+      expect(screen.getByText("No clipboard history")).toBeInTheDocument(),
+    );
 
     act(() => {
       mocks.handler?.({ payload: "collapsed" });
@@ -229,9 +259,9 @@ describe("App", () => {
       mocks.handler?.({ payload: "expanded" });
     });
 
+    // 激活模块在会话内记忆（PRD §5.4）
     await waitFor(() =>
-      expect(screen.getByText("No media playing")).toBeInTheDocument(),
+      expect(screen.getByText("No clipboard history")).toBeInTheDocument(),
     );
-    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
   });
 });

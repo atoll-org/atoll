@@ -1,8 +1,7 @@
 {
-  "tab": {
-    "media": "Media",
-    "clipboard": "Clipboard",
-    "settings": "Settings"
+  "nav": {
+    "previousModule": "Previous module",
+    "nextModule": "Next module"
   },
   "media": {
     "empty": "No media playing",
@@ -35,19 +34,30 @@
   },
   "settings": {
     "title": "Settings",
-    "back": "Back",
+    "open": "Open settings",
+    "close": "Close settings",
+    "general": "General",
+    "appearance": "Appearance",
+    "about": "About",
     "language": "Language",
     "languageZh": "简体中文",
     "languageEn": "English",
     "autostart": "Launch at login",
     "autoUpdate": "Check for updates automatically",
+    "autoUpdateHint": "Checks in the background on launch and asks before downloading.",
+    "showClock": "Show clock",
+    "showClockHint": "Hides the time in both the capsule and the panel.",
+    "animations": "Interface animations",
+    "animationsHint": "Turns the expand morph and content fades into instant switches.",
     "clearClipboard": "Clear clipboard history",
     "clear": "Clear",
     "clearConfirm": "Clear now",
     "cancel": "Cancel",
-    "about": "About",
-    "repository": "GitHub",
-    "license": "MIT",
+    "version": "Version",
+    "repository": "Repository",
+    "repositoryButton": "Open on GitHub",
+    "license": "License",
+    "licenseValue": "MIT",
     "clipboardNote": "History includes every text you have copied. Clearing cannot be undone.",
     "autostartFailed": "Could not change the startup entry. It may be blocked by system policy.",
     "clearFailed": "Clearing failed, the history is still there.",
