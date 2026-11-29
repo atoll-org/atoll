@@ -14,6 +14,14 @@ import {
   subscribeMedia,
   type MediaState,
 } from "../lib/mediaStore";
+import {
+  addTodo,
+  getTodoState,
+  removeTodo,
+  subscribeTodo,
+  toggleTodo,
+  type TodoState,
+} from "../lib/todoStore";
 import type { Capability, ModuleDefinition } from "./types";
 
 /**
@@ -183,5 +191,52 @@ export function useAtollClipboard(): ClipboardAccess {
       }
       void clearClipboard();
     },
+  };
+}
+
+/** 模块能看到的待办列表与操作入口。 */
+export type TodoAccess = {
+  state: TodoState;
+  /** 新增，返回后端是否接受：输入框据此决定要不要清空。 */
+  add(text: string): Promise<boolean>;
+  toggle(id: number): Promise<boolean>;
+  remove(id: number): Promise<boolean>;
+};
+
+/** 没有 todo.read 权限时返回的固定空状态。 */
+const NO_TODOS: TodoState = { items: [], ready: true };
+const noTodoState = () => NO_TODOS;
+
+/**
+ * 待办列表（PRD §5.3）。
+ *
+ * 读与写分开授权：只声明 `todo.read` 的模块能看，但改不动。
+ */
+export function useAtollTodo(): TodoAccess {
+  const api = useAtollModule();
+  const canRead = api.can("todo.read");
+  const canWrite = api.can("todo.write");
+
+  const state = useSyncExternalStore(
+    canRead ? subscribeTodo : noopSubscribe,
+    canRead ? getTodoState : noTodoState,
+  );
+
+  const guard = (
+    action: string,
+    run: () => Promise<boolean>,
+  ): Promise<boolean> => {
+    if (!canWrite) {
+      console.warn(`模块 ${api.id} 未声明 todo.write，忽略 ${action} 请求`);
+      return Promise.resolve(false);
+    }
+    return run();
+  };
+
+  return {
+    state,
+    add: (text) => guard("新增", () => addTodo(text)),
+    toggle: (id) => guard("勾选", () => toggleTodo(id)),
+    remove: (id) => guard("删除", () => removeTodo(id)),
   };
 }
