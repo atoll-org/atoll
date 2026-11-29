@@ -27,6 +27,9 @@ function renderPanel(phase: PanelPhase, overrides: Record<string, unknown> = {})
       phase={phase}
       onAnimationEnd={() => {}}
       onResize={() => {}}
+      settingsOpen={false}
+      onOpenSettings={() => {}}
+      onCloseSettings={() => {}}
       {...overrides}
     />,
   );
@@ -63,6 +66,39 @@ describe("Panel", () => {
     expect(onSelect).toHaveBeenCalledWith("media");
   });
 
+  it("点齿轮请求进入设置页", () => {
+    const onOpenSettings = vi.fn();
+    renderPanel("open", { onOpenSettings });
+
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+
+    expect(onOpenSettings).toHaveBeenCalledTimes(1);
+  });
+
+  it("设置页顶掉 tab 栏，只剩返回按钮与标题", () => {
+    renderPanel("open", { settingsOpen: true });
+
+    expect(screen.queryByText("Media")).toBeNull();
+    expect(screen.getByText("Settings")).toHaveClass("panel__title");
+    expect(screen.getByRole("button", { name: "Back" })).toBeInTheDocument();
+  });
+
+  it("设置页里不再渲染模块内容", () => {
+    renderPanel("open", { settingsOpen: true });
+
+    expect(screen.queryByText("No media playing")).toBeNull();
+    expect(screen.getByText("Launch at login")).toBeInTheDocument();
+  });
+
+  it("点返回请求退出设置页", () => {
+    const onCloseSettings = vi.fn();
+    renderPanel("open", { settingsOpen: true, onCloseSettings });
+
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+
+    expect(onCloseSettings).toHaveBeenCalledTimes(1);
+  });
+
   it("动画事件丢失时由超时兜底完成展开", () => {
     vi.useFakeTimers();
     const onEnd = vi.fn();
@@ -88,6 +124,9 @@ describe("Panel", () => {
         phase="closing"
         onAnimationEnd={onEnd}
         onResize={() => {}}
+        settingsOpen={false}
+        onOpenSettings={() => {}}
+        onCloseSettings={() => {}}
       />,
     );
     vi.advanceTimersByTime(COLLAPSE_MS + ANIMATION_FALLBACK_MARGIN_MS - 1);

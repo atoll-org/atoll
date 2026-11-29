@@ -5,7 +5,8 @@ import { useTranslation } from "react-i18next";
 import { ANIMATION_FALLBACK_MARGIN_MS, COLLAPSE_MS, EXPAND_MS } from "../lib/motion";
 import { createModuleApi, ModuleProvider } from "../modules/context";
 import { localizedName, type ModuleDefinition } from "../modules/types";
-import { SettingsIcon } from "./icons";
+import { BackIcon, SettingsIcon } from "./icons";
+import { SettingsPanel } from "./SettingsPanel";
 
 export type PanelPhase = "opening" | "open" | "closing";
 
@@ -17,6 +18,10 @@ type Props = {
   onAnimationEnd: () => void;
   /** 模块请求的高度，已由能力代理钳在它自己的声明范围内。 */
   onResize: (height: number) => void;
+  /** 是否停在设置页（面板内的栈式导航，PRD §7.6）。 */
+  settingsOpen: boolean;
+  onOpenSettings: () => void;
+  onCloseSettings: () => void;
 };
 
 /**
@@ -32,6 +37,9 @@ export function Panel({
   phase,
   onAnimationEnd,
   onResize,
+  settingsOpen,
+  onOpenSettings,
+  onCloseSettings,
 }: Props) {
   const { t, i18n } = useTranslation();
   const firedRef = useRef(false);
@@ -92,42 +100,62 @@ export function Panel({
       onAnimationEnd={handleAnimationEnd}
     >
       <div className="panel__tabs">
-        {modules.map((module) => {
-          const selected = module.id === active.id;
-          const Icon = module.icon;
-          return (
+        {settingsOpen ? (
+          <>
             <button
-              key={module.id}
               type="button"
-              className={`panel__tab${selected ? " panel__tab--active" : ""}`}
-              style={
-                selected ? { color: `var(${module.accent})` } : undefined
-              }
-              aria-pressed={selected}
-              onClick={() => onSelect(module.id)}
+              className="panel__back"
+              aria-label={t("settings.back")}
+              onClick={onCloseSettings}
             >
-              <Icon size={14} />
-              <span>{localizedName(module.name, i18n.language)}</span>
+              <BackIcon size={14} />
             </button>
-          );
-        })}
+            <span className="panel__title">{t("settings.title")}</span>
+          </>
+        ) : (
+          <>
+            {modules.map((module) => {
+              const selected = module.id === active.id;
+              const Icon = module.icon;
+              return (
+                <button
+                  key={module.id}
+                  type="button"
+                  className={`panel__tab${selected ? " panel__tab--active" : ""}`}
+                  style={
+                    selected ? { color: `var(${module.accent})` } : undefined
+                  }
+                  aria-pressed={selected}
+                  onClick={() => onSelect(module.id)}
+                >
+                  <Icon size={14} />
+                  <span>{localizedName(module.name, i18n.language)}</span>
+                </button>
+              );
+            })}
 
-        {/* 设置面板本身在后续批次接入，入口先占位（PRD §7.6） */}
-        <button
-          type="button"
-          className="panel__settings"
-          aria-label={t("tab.settings")}
-        >
-          <SettingsIcon size={16} />
-        </button>
+            <button
+              type="button"
+              className="panel__settings"
+              aria-label={t("tab.settings")}
+              onClick={onOpenSettings}
+            >
+              <SettingsIcon size={16} />
+            </button>
+          </>
+        )}
       </div>
 
       <div className="panel__content">
         {/* key 变化即重新挂载，触发一次淡入；高度已被 Rust 瞬切（PRD §5.4） */}
-        <div key={active.id} className="panel__layer">
-          <ModuleProvider value={api}>
-            <ActiveComponent />
-          </ModuleProvider>
+        <div key={settingsOpen ? "settings" : active.id} className="panel__layer">
+          {settingsOpen ? (
+            <SettingsPanel accent={active.accent} />
+          ) : (
+            <ModuleProvider value={api}>
+              <ActiveComponent />
+            </ModuleProvider>
+          )}
         </div>
       </div>
     </div>

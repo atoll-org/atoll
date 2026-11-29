@@ -45,6 +45,13 @@ const helloModule: ModuleDefinition = {
 
 const modules = [...REGISTRY, helloModule];
 
+/** 与模块无关的宿主 props：设置页开关由宿主管，示例模块不关心。 */
+const hostProps = {
+  settingsOpen: false,
+  onOpenSettings: () => {},
+  onCloseSettings: () => {},
+};
+
 describe("Hello World 验收", () => {
   it("新增模块只靠契约就能通过注册表校验", () => {
     expect(validateModules(modules)).toEqual([]);
@@ -59,6 +66,7 @@ describe("Hello World 验收", () => {
         phase="open"
         onAnimationEnd={() => {}}
         onResize={() => {}}
+        {...hostProps}
       />,
     );
 
@@ -81,6 +89,7 @@ describe("Hello World 验收", () => {
         phase="open"
         onAnimationEnd={() => {}}
         onResize={() => {}}
+        {...hostProps}
       />,
     );
 
@@ -98,6 +107,7 @@ describe("Hello World 验收", () => {
         phase="open"
         onAnimationEnd={() => {}}
         onResize={onResize}
+        {...hostProps}
       />,
     );
 

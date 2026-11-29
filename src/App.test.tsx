@@ -20,6 +20,8 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.invoke }));
 
 import App from "./App";
 import "./locales/i18n";
+import { SETTINGS_PANEL_HEIGHT } from "./components/SettingsPanel";
+import { REGISTRY } from "./modules/registry";
 
 describe("App", () => {
   beforeEach(() => {
@@ -181,5 +183,55 @@ describe("App", () => {
     // 撤销被推迟了 150ms，等足够久再断言它确实没发生
     await new Promise((resolve) => setTimeout(resolve, 250));
     expect(mocks.invoke).not.toHaveBeenCalledWith("end_text_input");
+  });
+
+  it("进入设置页把窗口高度切到 320", async () => {
+    await mountAndExpand();
+
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+
+    await waitFor(() =>
+      expect(mocks.invoke).toHaveBeenCalledWith("set_panel_height", {
+        height: SETTINGS_PANEL_HEIGHT,
+      }),
+    );
+  });
+
+  it("退出设置页恢复模块声明的高度", async () => {
+    await mountAndExpand();
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Back" })).toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+
+    const media = REGISTRY.find((module) => module.id === "media");
+    await waitFor(() =>
+      expect(mocks.invoke).toHaveBeenCalledWith("set_panel_height", {
+        height: media?.expandedHeight,
+      }),
+    );
+    expect(screen.getByText("No media playing")).toBeInTheDocument();
+  });
+
+  it("收起面板会退出设置页，下次展开回到模块视图", async () => {
+    const { container } = await mountAndExpand();
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    await waitFor(() => expect(screen.getByText("Settings")).toHaveClass("panel__title"));
+
+    act(() => {
+      mocks.handler?.({ payload: "collapsed" });
+    });
+    await waitFor(() => expect(container.querySelector(".panel")).toBeNull(), {
+      timeout: 2000,
+    });
+
+    act(() => {
+      mocks.handler?.({ payload: "expanded" });
+    });
+
+    await waitFor(() =>
+      expect(screen.getByText("No media playing")).toBeInTheDocument(),
+    );
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
   });
 });
