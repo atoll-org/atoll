@@ -25,6 +25,10 @@ function App() {
   const [activeId, setActiveId] = useState(REGISTRY[0].id);
   // 胶囊实测宽度：面板变形动画的起点要用它算横向比例
   const [compactWidth, setCompactWidth] = useState(0);
+  // 当前生效的内容高度：窗口按它定高，面板也按它定盒，两边不能各拿一份数字
+  const [contentHeight, setContentHeight] = useState(
+    () => REGISTRY[0].expandedHeight,
+  );
 
   // 动画结束回调必须稳定，用 ref 读最新相位，而不是把 phase 放进依赖里
   // 让回调每次渲染都重建（AGENTS 坑 #9）。
@@ -56,6 +60,7 @@ function App() {
 
   // 高度变化的唯一出口：模块请求与切换都走这里
   const applyHeight = useCallback((height: number) => {
+    setContentHeight(height);
     void invoke("set_panel_height", { height });
   }, []);
 
@@ -116,6 +121,7 @@ function App() {
           onResize={applyHeight}
           onOpenSettings={openSettings}
           compactWidth={compactWidth}
+          contentHeight={contentHeight}
         />
       )}
     </div>

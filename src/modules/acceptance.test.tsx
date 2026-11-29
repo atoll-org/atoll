@@ -45,11 +45,12 @@ const helloModule: ModuleDefinition = {
 
 const modules = [...REGISTRY, helloModule];
 
-/** 与模块无关的宿主 props：设置入口与左右切换由宿主管，示例模块不关心。 */
+/** 与模块无关的宿主 props：设置入口、左右切换与高度由宿主管，示例模块不关心。 */
 const hostProps = {
   onStep: () => {},
   onOpenSettings: () => {},
   compactWidth: 200,
+  contentHeight: 200,
 };
 
 describe("Hello World 验收", () => {

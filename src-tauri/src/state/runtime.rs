@@ -157,8 +157,12 @@ fn poll_loop(app: AppHandle, machine: Arc<Mutex<Machine>>, hwnd: isize, scale: f
 fn react(app: &AppHandle, previous: State, next: State) {
     match next {
         State::Expanded => {
-            // 先让窗口变大，再通知前端播内容动画；顺序反了动画会被窗口裁掉
-            resize_on_main(app);
+            // 顺序是这里唯一重要的事：先把窗口改成面板尺寸，再通知前端。
+            //
+            // 反过来的话（先 emit 再排队改尺寸）前端会在「胶囊大小的窗口」里起动画：
+            // 面板是按窗口铺满的，第一帧量到的是 200×36，缩放系数再乘一次，等窗口
+            // 真正变大时布局又被重排一次——看起来就是旧的横向展开和新动画叠在一起。
+            resize_expanded(app);
             let _ = app.emit(STATE_EVENT, next);
         }
         State::Collapsed => {
@@ -172,19 +176,21 @@ fn react(app: &AppHandle, previous: State, next: State) {
     }
 }
 
-fn resize_on_main(app: &AppHandle) {
+/// 把窗口直接改成展开尺寸。
+///
+/// 同步调用而不是 `run_on_main_thread` 排队：`set_panel_height` 也是从 IPC 线程
+/// 直接调 `apply_state` 的，同一条路径已经在用；排队会让「窗口变大」晚于「通知
+/// 前端」，而这两个动作的先后正是展开动画不撕裂的前提。
+fn resize_expanded(app: &AppHandle) {
     let handle = app.state::<StateHandle>();
     let height = handle.panel_height();
     let width = handle.compact_width();
-    let app = app.clone();
-    let _ = app.clone().run_on_main_thread(move || {
-        let Some(window) = app.get_webview_window("main") else {
-            return;
-        };
-        if let Err(err) = apply_state(&window, State::Expanded, height, width) {
-            eprintln!("展开窗口失败：{err}");
-        }
-    });
+    let Some(window) = app.get_webview_window("main") else {
+        return;
+    };
+    if let Err(err) = apply_state(&window, State::Expanded, height, width) {
+        eprintln!("展开窗口失败：{err}");
+    }
 }
 
 fn cursor_logical(scale: f64) -> Option<Point> {

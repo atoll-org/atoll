@@ -187,10 +187,15 @@ html[data-window="settings"] #root {
   --fillet-bg: var(--bg-surface);
 
   position: absolute;
-  left: 0;
-  right: 0;
   top: 0;
-  height: 100%;
+  /* 盒子写死成面板自己的尺寸，居中挂在窗口里，不按窗口铺满。
+     窗口尺寸是异步改的，按窗口铺满会让动画头几帧按胶囊尺寸排一次版、
+     窗口变大后再重排一次——那一步横向生长就是「旧动画」的残留观感。
+     尺寸由 Panel 通过 --panel-width / --panel-height 注入。 */
+  left: 50%;
+  width: var(--panel-width, 456px);
+  height: var(--panel-height, 100%);
+  margin-left: calc(var(--panel-width, 456px) * -0.5);
 
   display: flex;
   flex-direction: column;

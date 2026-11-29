@@ -38,6 +38,7 @@ function renderPanel(phase: PanelPhase, overrides: Record<string, unknown> = {})
       onResize={() => {}}
       onOpenSettings={() => {}}
       compactWidth={200}
+      contentHeight={MEDIA_HEIGHT}
       {...overrides}
     />,
   );
@@ -168,11 +169,24 @@ describe("Panel", () => {
         onResize={() => {}}
         onOpenSettings={() => {}}
         compactWidth={200}
+        contentHeight={MEDIA_HEIGHT}
       />,
     );
 
     expect(style().getPropertyValue("--duration-panel")).toBe(
       `${COLLAPSE_MS}ms`,
+    );
+  });
+
+  it("面板盒子按自身尺寸写死，不跟窗口走", () => {
+    // 窗口尺寸是异步改的；面板若按窗口铺满，动画头几帧会按胶囊尺寸排一次版，
+    // 随窗口变大再排一次——那一步横向生长就是被叠加上去的「旧动画」
+    const { container } = renderPanel("open");
+    const style = (container.querySelector(".panel") as HTMLElement).style;
+
+    expect(style.getPropertyValue("--panel-width")).toBe(`${PANEL_WIDTH}px`);
+    expect(style.getPropertyValue("--panel-height")).toBe(
+      `${panelTotalHeight(MEDIA_HEIGHT)}px`,
     );
   });
 
@@ -204,6 +218,7 @@ describe("Panel", () => {
         onResize={() => {}}
         onOpenSettings={() => {}}
         compactWidth={200}
+        contentHeight={MEDIA_HEIGHT}
       />,
     );
     vi.advanceTimersByTime(COLLAPSE_MS + ANIMATION_FALLBACK_MARGIN_MS - 1);

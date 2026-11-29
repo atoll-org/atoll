@@ -29,6 +29,8 @@ type Props = {
   onOpenSettings: () => void;
   /** 胶囊当前宽度，用来算变形起始的横向比例。 */
   compactWidth: number;
+  /** 当前生效的内容高度（宿主持有）。窗口就是按它定高的，面板不能用声明值。 */
+  contentHeight: number;
 };
 
 /**
@@ -48,6 +50,7 @@ export function Panel({
   onResize,
   onOpenSettings,
   compactWidth,
+  contentHeight,
 }: Props) {
   const { t, i18n } = useTranslation();
   const now = useClock();
@@ -108,7 +111,7 @@ export function Panel({
   }
 
   const ActiveComponent = active.component;
-  const totalHeight = panelTotalHeight(active.expandedHeight);
+  const totalHeight = panelTotalHeight(contentHeight);
 
   // 起始比例就是胶囊的矩形：宽按胶囊实测宽度、高按胶囊高度，
   // 两个轴用同一条缓动同时走到 1，避免「先拉宽再拉高」的割裂感（PRD §3.5）。
@@ -116,6 +119,11 @@ export function Panel({
   const morphX = compactWidth > 0 ? Math.min(compactWidth / PANEL_WIDTH, 1) : 1;
   const style = {
     "--duration-panel": `${phase === "closing" ? COLLAPSE_MS : EXPAND_MS}ms`,
+    // 面板的盒子写死成它自己的尺寸，不跟窗口走：窗口尺寸是异步变的，
+    // 若面板按窗口铺满，动画头几帧会按胶囊尺寸排一次版、随窗口变大再排一次，
+    // 那一步重排看起来就是「横向展开动画」和新动画叠在一起。
+    "--panel-width": `${PANEL_WIDTH}px`,
+    "--panel-height": `${totalHeight}px`,
     "--morph-x": String(morphX),
     "--morph-y": String(Math.min(CAPSULE_HEIGHT / totalHeight, 1)),
   } as CSSProperties;
