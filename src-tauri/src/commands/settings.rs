@@ -1,10 +1,103 @@
-//! 设置面板用到的命令：开机自启、版本号、外链打开。
+//! 设置相关的命令：偏好读写、开机自启、版本号、外链，以及设置窗口的开合。
 //!
-//! 这三件事都碰系统，所以放在 Rust 侧；前端只拿到布尔值与错误文本。
+//! 这些命令都由宿主自己的界面调用，不经过模块能力代理——代理约束的是模块，
+//! 宿主对自己再做一层鉴权只是自欺。
 
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager, State as TauriState, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_opener::OpenerExt;
+
+use crate::settings::{Settings, SettingsHandle};
+
+/// 设置窗口的标识。
+///
+/// `main` 是常驻胶囊，两者共用同一个前端 bundle，靠 URL 上的 `window` 参数分流。
+pub const SETTINGS_WINDOW: &str = "settings";
+
+/// 设置窗口的逻辑尺寸。
+const SETTINGS_SIZE: (f64, f64) = (560.0, 620.0);
+
+// ---------- 偏好 ----------
+
+#[tauri::command]
+pub fn settings_get(handle: TauriState<'_, SettingsHandle>) -> Settings {
+    handle.get()
+}
+
+#[tauri::command]
+pub fn settings_set_language(
+    handle: TauriState<'_, SettingsHandle>,
+    language: Option<String>,
+) -> Settings {
+    handle.update(|settings| settings.language = language)
+}
+
+#[tauri::command]
+pub fn settings_set_auto_update(
+    handle: TauriState<'_, SettingsHandle>,
+    enabled: bool,
+) -> Settings {
+    handle.update(|settings| settings.auto_update = enabled)
+}
+
+#[tauri::command]
+pub fn settings_set_show_clock(
+    handle: TauriState<'_, SettingsHandle>,
+    enabled: bool,
+) -> Settings {
+    handle.update(|settings| settings.show_clock = enabled)
+}
+
+#[tauri::command]
+pub fn settings_set_animations(
+    handle: TauriState<'_, SettingsHandle>,
+    enabled: bool,
+) -> Settings {
+    handle.update(|settings| settings.animations = enabled)
+}
+
+// ---------- 设置窗口 ----------
+
+/// 打开设置窗口。已经开着就前置，不重复创建。
+///
+/// 单例而不是多开：设置里改的是同一份偏好，多开会互相覆盖。
+#[tauri::command]
+pub fn open_settings(app: AppHandle) -> Result<(), String> {
+    if let Some(window) = app.get_webview_window(SETTINGS_WINDOW) {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+        return Ok(());
+    }
+
+    // 透明 + 无边框：圆角与描边由 CSS 画，和胶囊保持同一套视觉语言
+    let (width, height) = SETTINGS_SIZE;
+    WebviewWindowBuilder::new(
+        &app,
+        SETTINGS_WINDOW,
+        WebviewUrl::App("index.html?window=settings".into()),
+    )
+    .title("Atoll")
+    .inner_size(width, height)
+    .min_inner_size(width, height)
+    .resizable(false)
+    .maximizable(false)
+    .decorations(false)
+    .transparent(true)
+    .shadow(false)
+    .center()
+    .build()
+    .map(|_| ())
+    .map_err(|err| err.to_string())
+}
+
+/// 关闭设置窗口。窗口自己按 Esc 或点关闭时也走这里，宿主只留一个出口。
+#[tauri::command]
+pub fn close_settings(window: WebviewWindow) {
+    let _ = window.close();
+}
+
+// ---------- 开机自启 ----------
 
 /// 是否已注册开机自启。
 ///
@@ -26,6 +119,8 @@ pub fn set_autostart(app: AppHandle, enabled: bool) -> Result<(), String> {
     };
     result.map_err(|err| err.to_string())
 }
+
+// ---------- 关于 ----------
 
 /// 当前版本号。取自 Cargo 包信息，和安装包版本同源，不另存一份。
 #[tauri::command]

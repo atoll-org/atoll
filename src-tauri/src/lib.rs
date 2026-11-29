@@ -7,6 +7,7 @@ pub mod geom;
 pub mod media;
 pub mod persist;
 mod platform;
+pub mod settings;
 pub mod state;
 pub mod time;
 pub mod todo;
@@ -53,6 +54,13 @@ pub fn run() {
             commands::todo_add,
             commands::todo_toggle,
             commands::todo_remove,
+            commands::settings::settings_get,
+            commands::settings::settings_set_language,
+            commands::settings::settings_set_auto_update,
+            commands::settings::settings_set_show_clock,
+            commands::settings::settings_set_animations,
+            commands::settings::open_settings,
+            commands::settings::close_settings,
             commands::settings::autostart_enabled,
             commands::settings::set_autostart,
             commands::settings::app_version,
@@ -69,6 +77,7 @@ pub fn run() {
             app.manage(media::MediaHandle::spawn(app.handle()));
             app.manage(clipboard::ClipboardHandle::spawn(app.handle()));
             app.manage(todo::TodoHandle::spawn(app.handle()));
+            app.manage(settings::SettingsHandle::spawn(app.handle()));
 
             let (modifiers, code) = TOGGLE_SHORTCUT;
             // 快捷键注册失败不能让整个外壳起不来：另一个实例占着组合键、
