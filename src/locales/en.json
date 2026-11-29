@@ -24,5 +24,13 @@
       "hour": "{{count}} h ago",
       "day": "{{count}} d ago"
     }
+  },
+  "todo": {
+    "empty": "No to-dos",
+    "label": "To-do list",
+    "placeholder": "Add a to-do, press Enter",
+    "remove": "Delete",
+    "summary": "{{count}} pending",
+    "allDone": "All done"
   }
 }

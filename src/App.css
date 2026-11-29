@@ -426,20 +426,24 @@ body {
   scrollbar-color: var(--line) transparent;
 }
 
-.clipboard::-webkit-scrollbar {
+.clipboard::-webkit-scrollbar,
+.todo__list::-webkit-scrollbar {
   width: 4px;
 }
 
-.clipboard::-webkit-scrollbar-track {
+.clipboard::-webkit-scrollbar-track,
+.todo__list::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.clipboard::-webkit-scrollbar-thumb {
+.clipboard::-webkit-scrollbar-thumb,
+.todo__list::-webkit-scrollbar-thumb {
   border-radius: 2px;
   background: var(--line);
 }
 
-.clipboard::-webkit-scrollbar-thumb:hover {
+.clipboard::-webkit-scrollbar-thumb:hover,
+.todo__list::-webkit-scrollbar-thumb:hover {
   background: var(--text-tertiary);
 }
 
@@ -510,4 +514,147 @@ body {
   to {
     opacity: 0;
   }
+}
+
+/* ---------- 待办面板 ---------- */
+
+.todo {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/*
+ * 输入框聚焦时无外发光、无边框变化（PRD §7.5.5）：常驻置顶的小窗口里，
+ * 每换一次焦点就闪一圈光，视觉噪音比「看不见焦点」更糟。光标本身足够指示。
+ */
+.todo__input {
+  flex: none;
+  height: 36px;
+  margin-bottom: 12px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--bg-raised);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  outline: none;
+}
+
+.todo__input::placeholder {
+  color: var(--text-tertiary);
+}
+
+.todo__list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+/* 空状态原本固定占满容器高度，这里要跟着输入框剩下的空间走 */
+.todo > .panel__empty {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+
+.todo__row {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 8px;
+  transition: background-color 150ms ease-in-out;
+}
+
+.todo__row:hover {
+  background: var(--bg-raised);
+}
+
+/*
+ * 复选框用 inset 阴影画描边而不是 border：border 会挤掉 16×16 里的内容盒子，
+ * 勾选时内外尺寸差 1.5px，整行会跟着轻微抖动。
+ */
+.todo__check {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  cursor: pointer;
+  transition:
+    background-color 180ms ease-out,
+    box-shadow 180ms ease-out;
+}
+
+.todo__check--done {
+  background: var(--accent-todo);
+  box-shadow: none;
+  color: #ffffff;
+}
+
+.todo__text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transition: color 180ms ease-out;
+}
+
+.todo__text--done {
+  color: var(--text-tertiary);
+  text-decoration: line-through;
+}
+
+/*
+ * 删除按钮常驻 DOM、只切换透明度：悬停才插入元素会让行宽跳一下，
+ * 而聚焦（键盘 Tab 到行内）时也必须出现，所以用 focus-within 一并接管。
+ */
+.todo__delete {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity 150ms ease-in-out,
+    color 180ms ease-out;
+}
+
+.todo__row:hover .todo__delete,
+.todo__row:focus-within .todo__delete {
+  opacity: 1;
+}
+
+.todo__delete:hover {
+  color: var(--danger);
 }

@@ -1,5 +1,6 @@
 import { clipboardModule } from "./clipboard";
 import { mediaModule } from "./media";
+import { todoModule } from "./todo";
 import { validateModules, type ModuleDefinition } from "./types";
 
 /**
@@ -11,6 +12,7 @@ import { validateModules, type ModuleDefinition } from "./types";
 export const REGISTRY: readonly ModuleDefinition[] = [
   mediaModule,
   clipboardModule,
+  todoModule,
 ];
 
 // 注册表坏了要在启动时立刻炸掉，而不是等到切到某个 tab 才发现高度是 NaN

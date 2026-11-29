@@ -183,3 +183,77 @@ export function TextIcon({ className, size = 14 }: IconProps) {
     </svg>
   );
 }
+
+/** 待办：方框内一个对勾。模块图标与空状态共用。 */
+export function TodoIcon({ className, size = 14 }: IconProps) {
+  return (
+    <svg
+      className={className}
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden="true"
+    >
+      <rect
+        x="2.6"
+        y="2.6"
+        width="10.8"
+        height="10.8"
+        rx="2.6"
+        stroke="currentColor"
+        strokeWidth="1.3"
+      />
+      <path
+        d="M5.4 8.2l1.9 1.9 3.5-3.7"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** 已完成的对勾：放在强调色方块里，取 currentColor（由 CSS 定为白色）。 */
+export function CheckIcon({ className, size = 12 }: IconProps) {
+  return (
+    <svg
+      className={className}
+      width={size}
+      height={size}
+      viewBox="0 0 12 12"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M2.4 6.3l2.4 2.4 4.8-5.2"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** 删除：交叉的两笔。悬停待办行时出现。 */
+export function CloseIcon({ className, size = 16 }: IconProps) {
+  return (
+    <svg
+      className={className}
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M4.4 4.4l7.2 7.2M11.6 4.4l-7.2 7.2"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}

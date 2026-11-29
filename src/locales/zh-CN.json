@@ -24,5 +24,13 @@
       "hour": "{{count}} 小时前",
       "day": "{{count}} 天前"
     }
+  },
+  "todo": {
+    "empty": "暂无待办",
+    "label": "待办列表",
+    "placeholder": "添加待办，回车确认",
+    "remove": "删除",
+    "summary": "{{count}} 项待办",
+    "allDone": "全部完成"
   }
 }
