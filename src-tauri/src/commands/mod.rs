@@ -12,6 +12,11 @@ use crate::state::State;
 use crate::state::runtime::StateHandle;
 use crate::todo::{TodoHandle, TodoItem};
 
+/// 设置面板的命令单独成文件。
+///
+/// 必须 `pub`：`generate_handler!` 要解析到命令宏生成的隐藏项，走重新导出拿不到。
+pub mod settings;
+
 /// 进入文本输入态：允许窗口被激活，并接管前台以接收键盘输入。
 #[tauri::command]
 pub fn begin_text_input(

@@ -20,6 +20,12 @@ const TOGGLE_SHORTCUT: (Modifiers, Code) = (Modifiers::CONTROL.union(Modifiers::
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        // 开机自启交给插件：Windows 下它写的是 HKCU\...\Run，不需要管理员权限，
+        // 也不用自己维护注册表读写的错误分支（PRD §8「不要求管理员权限」）。
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            None,
+        ))
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(|app, _shortcut, event| {
@@ -46,7 +52,11 @@ pub fn run() {
             commands::todo_items,
             commands::todo_add,
             commands::todo_toggle,
-            commands::todo_remove
+            commands::todo_remove,
+            commands::settings::autostart_enabled,
+            commands::settings::set_autostart,
+            commands::settings::app_version,
+            commands::settings::open_external
         ])
         .setup(|app| {
             let window = app
