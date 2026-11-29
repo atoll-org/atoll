@@ -66,7 +66,13 @@ export function ForwardIcon({ className, size = 14 }: IconProps) {
   );
 }
 
-/** 设置入口：圆形加八向齿。 */
+/**
+ * 设置入口：八齿齿轮。
+ *
+ * 齿形是按 8 个梯形齿算出来的闭合路径，加上 `evenodd` 挖出的轴孔——不是
+ * 「圆 + 八条射线」：后者在 16px 下读起来是一个小太阳，一眼认不出是设置。
+ * 轴孔是路径的一部分而不是盖一块底色，悬停换背景时洞才不会露馅。
+ */
 export function SettingsIcon({ className, size = 16 }: IconProps) {
   return (
     <svg
@@ -74,15 +80,13 @@ export function SettingsIcon({ className, size = 16 }: IconProps) {
       width={size}
       height={size}
       viewBox="0 0 16 16"
-      fill="none"
+      fill="currentColor"
       aria-hidden="true"
     >
-      <circle cx="8" cy="8" r="2.2" stroke="currentColor" strokeWidth="1.3" />
       <path
-        d="M8 1v1.8M8 13.2V15M1 8h1.8M13.2 8H15M3.05 3.05l1.28 1.28M11.67 11.67l1.28 1.28M12.95 3.05l-1.28 1.28M4.33 11.67l-1.28 1.28"
-        stroke="currentColor"
-        strokeWidth="1.3"
-        strokeLinecap="round"
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M6.63.93h2.74l-.1 2.65.96.4 1.8-1.95 1.94 1.94-1.95 1.8.4.96 2.65-.1v2.74l-2.65-.1-.4.96 1.95 1.8-1.94 1.94-1.8-1.95-.96.4.1 2.65H6.63l.1-2.65-.96-.4-1.8 1.95-1.94-1.94 1.95-1.8-.4-.96-2.65.1V6.63l2.65.1.4-.96-1.95-1.8 1.94-1.94 1.8 1.95.96-.4zM10 8a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z"
       />
     </svg>
   );
