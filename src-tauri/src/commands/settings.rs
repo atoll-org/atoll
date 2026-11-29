@@ -70,8 +70,12 @@ pub fn settings_set_animations(
 /// 打开设置窗口。已经开着就前置，不重复创建。
 ///
 /// 单例而不是多开：设置里改的是同一份偏好，多开会互相覆盖。
+///
+/// **必须是 async**：同步命令在当前 WebView 的 IPC 回调（消息循环）里执行，
+/// 在里面再创建一个 WebView2 会把消息循环卡住——不报错，只是窗口永远不出现，
+/// 表现就是「点了设置没反应」。`async` 让命令跑在异步运行时的工作线程上。
 #[tauri::command]
-pub fn open_settings(app: AppHandle) -> Result<(), String> {
+pub async fn open_settings(app: AppHandle) -> Result<(), String> {
     if let Some(window) = app.get_webview_window(SETTINGS_WINDOW) {
         let _ = window.unminimize();
         let _ = window.show();
@@ -79,7 +83,11 @@ pub fn open_settings(app: AppHandle) -> Result<(), String> {
         return Ok(());
     }
 
-    // 透明 + 无边框：圆角与描边由 CSS 画，和胶囊保持同一套视觉语言
+    // 透明 + 无边框：圆角与描边由 CSS 画，和胶囊保持同一套视觉语言。
+    //
+    // always_on_top 不是审美问题：胶囊窗口是置顶的不可激活窗口，本进程通常不是
+    // 前台进程，Windows 会拒绝 SetForegroundWindow。落在别人窗口后面的设置页
+    // 用户根本看不见，置顶是这里唯一能保证「点了就出现在眼前」的手段。
     let (width, height) = SETTINGS_SIZE;
     let window = WebviewWindowBuilder::new(
         &app,
@@ -94,6 +102,9 @@ pub fn open_settings(app: AppHandle) -> Result<(), String> {
     .decorations(false)
     .transparent(true)
     .shadow(false)
+    .always_on_top(true)
+    .visible(true)
+    .focused(true)
     .center()
     .build()
     .map_err(|err| {
@@ -101,6 +112,11 @@ pub fn open_settings(app: AppHandle) -> Result<(), String> {
         eprintln!("创建设置窗口失败：{err}");
         err.to_string()
     })?;
+
+    // 建完再确认一次：`build` 成功但窗口被立刻回收的极端情况不该静默
+    if app.get_webview_window(SETTINGS_WINDOW).is_none() {
+        return Err("设置窗口创建后立即消失".into());
+    }
 
     // 显式 show + focus：某些合成器下透明窗口建好后不会自己抢焦点，
     // 用户会觉得「点了设置但什么都没发生」
