@@ -4,22 +4,19 @@ import ReactDOM from "react-dom/client";
 import App from "./App";
 import "./App.css";
 import "./locales/i18n";
-import { SettingsWindow } from "./settings/SettingsWindow";
 import "./styles/tokens.css";
 
 /**
- * 两个窗口共用一个 bundle，靠 URL 上的 `window` 参数分流（PRD §7.6）。
+ * 胶囊窗口的入口（`index.html`）。
  *
- * 独立窗口而不是面板内切页：设置项会随版本变多，塞进 456 宽的面板里既放不下，
- * 也会把「看信息」的主界面挤成设置页。
+ * 设置窗有自己的页面 `settings.html` 与入口 `settings/main.tsx`，两个窗口不再
+ * 共用一个入口再按查询参数分流——参数丢一次就会渲染成错的界面，而且不会有任何
+ * 报错，只是「窗口打开了但里面不是设置」。这里是主界面唯一入口，别无分支。
  */
-const windowKind =
-  new URLSearchParams(window.location.search).get("window") ?? "main";
-const isSettings = windowKind === "settings";
-
-// CSS 靠这个标记区分两个窗口的布局（胶囊窗口要留 10px 给阴影，设置窗口不要）
-document.documentElement.dataset.window = windowKind;
+document.documentElement.dataset.window = "main";
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
-  <React.StrictMode>{isSettings ? <SettingsWindow /> : <App />}</React.StrictMode>,
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>,
 );

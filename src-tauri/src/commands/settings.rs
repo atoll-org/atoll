@@ -10,9 +10,18 @@ use tauri_plugin_opener::OpenerExt;
 use crate::settings::{Settings, SettingsHandle};
 
 /// 设置窗口的标识。
-///
-/// `main` 是常驻胶囊，两者共用同一个前端 bundle，靠 URL 上的 `window` 参数分流。
 pub const SETTINGS_WINDOW: &str = "settings";
+
+/// 设置窗口加载的页面。
+///
+/// 与主窗口的 `index.html` 是两个独立入口：窗口形态由「加载了哪个页面」决定，
+/// 不靠 URL 上的查询参数。早先共用一个入口 + `?window=settings` 分流，参数一旦
+/// 在路径归一化或开发代理那里被丢掉，窗口就会静默渲染成主界面——一个透明窗口里
+/// 只有一颗胶囊，看起来就是「设置窗口打不开」。
+///
+/// 这里只允许纯路径：带 `?` 或 `#` 的相对地址经过 `Url::join` 会被解释成查询串，
+/// 又回到那个不可靠的分流方式。
+pub const SETTINGS_PAGE: &str = "settings.html";
 
 /// 设置窗口的逻辑尺寸。
 const SETTINGS_SIZE: (f64, f64) = (560.0, 620.0);
@@ -72,10 +81,10 @@ pub fn open_settings(app: AppHandle) -> Result<(), String> {
 
     // 透明 + 无边框：圆角与描边由 CSS 画，和胶囊保持同一套视觉语言
     let (width, height) = SETTINGS_SIZE;
-    WebviewWindowBuilder::new(
+    let window = WebviewWindowBuilder::new(
         &app,
         SETTINGS_WINDOW,
-        WebviewUrl::App("index.html?window=settings".into()),
+        WebviewUrl::App(SETTINGS_PAGE.into()),
     )
     .title("Atoll")
     .inner_size(width, height)
@@ -87,8 +96,17 @@ pub fn open_settings(app: AppHandle) -> Result<(), String> {
     .shadow(false)
     .center()
     .build()
-    .map(|_| ())
-    .map_err(|err| err.to_string())
+    .map_err(|err| {
+        // 建窗失败一定要留痕：前端把错误吞掉时，日志是唯一能看出「为什么没弹窗」的地方
+        eprintln!("创建设置窗口失败：{err}");
+        err.to_string()
+    })?;
+
+    // 显式 show + focus：某些合成器下透明窗口建好后不会自己抢焦点，
+    // 用户会觉得「点了设置但什么都没发生」
+    let _ = window.show();
+    let _ = window.set_focus();
+    Ok(())
 }
 
 /// 关闭设置窗口。窗口自己按 Esc 或点关闭时也走这里，宿主只留一个出口。
@@ -162,6 +180,50 @@ pub fn open_external(app: AppHandle, url: String) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn 设置窗口用独立入口而不是主页面() {
+        assert_ne!(
+            SETTINGS_PAGE, "index.html",
+            "两个窗口共用一个入口就又要靠查询参数分流，参数丢了会静默渲染成主界面"
+        );
+        assert!(SETTINGS_PAGE.ends_with(".html"));
+    }
+
+    #[test]
+    fn 设置页面是纯路径不带查询串() {
+        // 带 ? 或 # 会被 Url::join 解释成查询/片段，等于回到不可靠的分流方式
+        assert!(SETTINGS_PAGE.is_ascii());
+        assert!(
+            !SETTINGS_PAGE.contains(['?', '#']),
+            "设置页面路径不能带查询串或片段"
+        );
+        assert!(!SETTINGS_PAGE.starts_with('/'), "相对路径才会拼到应用根上");
+    }
+
+    #[test]
+    fn 能力清单覆盖两个窗口与拖拽() {
+        let raw = include_str!("../../capabilities/default.json");
+        let value: serde_json::Value =
+            serde_json::from_str(raw).expect("能力清单必须是合法 JSON");
+
+        let windows = value["windows"].as_array().expect("能力清单要声明 windows");
+        assert!(
+            windows.iter().any(|item| item.as_str() == Some(SETTINGS_WINDOW)),
+            "设置窗口不在能力清单里，它的 invoke / listen 会被全部拒绝"
+        );
+
+        // 设置窗口的标题栏用 data-tauri-drag-region 拖动，没这条权限就拖不动
+        let permissions = value["permissions"]
+            .as_array()
+            .expect("能力清单要声明 permissions");
+        assert!(
+            permissions
+                .iter()
+                .any(|item| item.as_str() == Some("core:window:allow-start-dragging")),
+            "缺少拖拽权限，设置窗口拖不动"
+        );
+    }
 
     #[test]
     fn 放行普通_https_外链() {

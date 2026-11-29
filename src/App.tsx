@@ -88,7 +88,10 @@ function App() {
   );
 
   const openSettings = useCallback(() => {
-    void invoke("open_settings");
+    // 建窗失败必须留痕：这个按钮点了没反应时，控制台是唯一能看出原因的地方
+    void invoke("open_settings").catch((error: unknown) => {
+      console.error("打开设置窗口失败", error);
+    });
   }, []);
 
   const measureCompact = useCallback((width: number) => {
