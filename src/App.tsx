@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import "./App.css";
 import { Capsule } from "./components/Capsule";
 import { Panel } from "./components/Panel";
+import { useTextInputFocus } from "./hooks/useTextInputFocus";
 import { useWindowState } from "./hooks/useWindowState";
 import { REGISTRY } from "./modules/registry";
 
@@ -69,6 +70,9 @@ function App() {
   // 胶囊显示的是激活模块的摘要，切 tab 时跟着换
   const active =
     REGISTRY.find((module) => module.id === activeId) ?? REGISTRY[0];
+
+  // 待办输入框要真焦点，窗口平时不可激活；换模块或收起时释放（PRD §3.4）
+  useTextInputFocus(activeId, phase !== "closed");
 
   return (
     <div className="stage">
